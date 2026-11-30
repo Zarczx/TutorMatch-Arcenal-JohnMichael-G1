@@ -38,16 +38,15 @@ class User(AbstractUser):
         """Returns the profile steps and whether each one is done."""
         if self.role == self.Role.TUTOR:
             items = [
-                ("Add your subjects", bool(self.subjects), "accounts:onboarding"),
-                ("Set your availability", bool(self.availability), "accounts:onboarding"),
-                ("Set your hourly rate", self.hourly_rate is not None, "accounts:onboarding"),
+                ("Choose your subjects", self.teaches.exists(), "my_subjects"),
+                ("Set your hourly rate", self.hourly_rate is not None, "profile_edit"),
                 ("Add a bio", bool(self.bio), "profile_edit"),
+                ("Add a contact number", bool(self.phone), "profile_edit"),
             ]
         else:
             items = [
-                ("Tell us what you need help with", bool(self.subjects), "accounts:onboarding"),
-                ("Add your year level", bool(self.year_level), "accounts:onboarding"),
                 ("Add a bio", bool(self.bio), "profile_edit"),
+                ("Add a contact number", bool(self.phone), "profile_edit"),
             ]
         return items
 

@@ -39,16 +39,16 @@ class LoginForm(AuthenticationForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ("first_name", "last_name", "email", "phone", "bio", "photo", "subjects", "hourly_rate")
+        fields = ("first_name", "last_name", "email", "phone", "bio", "photo", "hourly_rate")
         widgets = {"bio": forms.Textarea(attrs={"rows": 3})}
-        labels = {"hourly_rate": "Rate per hour (₱)", "subjects": "Subjects (comma-separated)"}
+        labels = {"hourly_rate": "Rate per hour (₱)"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["first_name"].required = True
         self.fields["last_name"].required = True
         if self.instance.role != User.Role.TUTOR:
-            del self.fields["subjects"], self.fields["hourly_rate"]
+            del self.fields["hourly_rate"]
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -56,8 +56,17 @@ class ProfileForm(forms.ModelForm):
             raise forms.ValidationError("Another account already uses this email.")
         return email
 
+    def clean_hourly_rate(self):
+        rate = self.cleaned_data.get("hourly_rate")
+        if rate is not None and rate < 0:
+            raise forms.ValidationError("The rate can’t be negative.")
+        return rate
+
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")
-        if photo and hasattr(photo, "size") and photo.size > 2 * 1024 * 1024:
-            raise forms.ValidationError("Photo must be 2 MB or smaller.")
+        if photo and hasattr(photo, "size"):
+            if photo.size > 2 * 1024 * 1024:
+                raise forms.ValidationError("Photo must be 2 MB or smaller.")
+            if getattr(photo, "content_type", "") not in ("image/jpeg", "image/png", "image/webp"):
+                raise forms.ValidationError("Photo must be a JPG, PNG, or WebP image.")
         return photo

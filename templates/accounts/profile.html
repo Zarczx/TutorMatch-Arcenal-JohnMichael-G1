@@ -26,7 +26,7 @@
     <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
     <div><dt>Contact number</dt><dd>{{ user.phone|default:"Not set" }}</dd></div>
     {% if user.role == 'tutor' %}
-    <div><dt>Subjects</dt><dd>{{ user.subjects|default:"Not set" }}</dd></div>
+    <div><dt>Subjects</dt><dd>{% for s in user.teaches.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}Not set{% endfor %}</dd></div>
     <div><dt>Rate per hour</dt><dd>{% if user.hourly_rate %}₱{{ user.hourly_rate }}{% else %}Not set{% endif %}</dd></div>
     {% endif %}
     <div class="wide"><dt>Bio</dt><dd>{{ user.bio|default:"Not set" }}</dd></div>

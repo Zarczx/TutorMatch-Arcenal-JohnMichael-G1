@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.core.validators import MaxLengthValidator
 from django.db import models
 from django.utils import timezone
 
@@ -17,20 +18,28 @@ class Booking(models.Model):
 
     DURATIONS = [(60, "1 hour"), (90, "1.5 hours"), (120, "2 hours")]
 
-    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bookings_made")
-    tutor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bookings_received",
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bookings_made")
+    tutor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bookings_received",
                               limit_choices_to={"role": "tutor"})
     subject = models.ForeignKey("directory.Subject", on_delete=models.PROTECT, related_name="bookings")
     date = models.DateField()
     start_time = models.TimeField()
     duration = models.PositiveSmallIntegerField(choices=DURATIONS, default=60)
-    notes = models.TextField(blank=True, max_length=500)
+    notes = models.TextField(blank=True, max_length=500, validators=[MaxLengthValidator(500)])
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["date", "start_time"]
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(student=models.F("tutor")), name="booking_student_not_tutor"),
+            models.CheckConstraint(condition=models.Q(duration__in=[60, 90, 120]), name="booking_valid_duration"),
+        ]
+        indexes = [
+            models.Index(fields=["tutor", "date"]),
+            models.Index(fields=["student", "date"]),
+        ]
 
     def __str__(self):
         return f"{self.subject} · {self.student} → {self.tutor} ({self.date})"

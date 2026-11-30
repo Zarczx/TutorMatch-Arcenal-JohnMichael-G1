@@ -21,7 +21,10 @@ class BookingForm(forms.ModelForm):
         self.tutor, self.student = tutor, student
         self.fields["subject"].queryset = tutor.teaches.all()  # only subjects this tutor teaches
         self.fields["subject"].empty_label = "Choose a subject"
-
+    
+    def clean_notes(self):
+        return self.cleaned_data.get("notes", "").strip()
+    
     def clean_date(self):
         day = self.cleaned_data["date"]
         if day < timezone.localdate():

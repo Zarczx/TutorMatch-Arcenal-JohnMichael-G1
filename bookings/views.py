@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
@@ -23,9 +25,10 @@ def booking_create(request, tutor_id):
     form = BookingForm(request.POST or None, tutor=tutor, student=request.user, initial=initial)
     if request.method == "POST":
         if form.is_valid():
-            booking = form.save(commit=False)
-            booking.student, booking.tutor = request.user, tutor
-            booking.save()
+            with transaction.atomic():
+                booking = form.save(commit=False)
+                booking.student, booking.tutor = request.user, tutor
+                booking.save()
             messages.success(request, f"Request sent to {tutor.full_name}. You’ll see their reply here.")
             return redirect("booking_list")
         messages.error(request, "Please fix the highlighted fields.")
@@ -57,7 +60,8 @@ def booking_update(request, pk):
     form = BookingForm(request.POST or None, instance=booking, tutor=booking.tutor, student=request.user)
     if request.method == "POST":
         if form.is_valid():
-            form.save()
+            with transaction.atomic():
+                form.save()
             messages.success(request, "Booking updated.")
             return redirect("booking_list")
         messages.error(request, "Please fix the highlighted fields.")
@@ -80,7 +84,7 @@ def booking_cancel(request, pk):
 
 @role_required("student")
 def booking_delete(request, pk):
-    """DELETE: a student removes a pending, declined, or cancelled booking."""
+    """DELETE: a student removes a pending, declined, or cancelled booking (asks to confirm first)."""
     booking = get_object_or_404(Booking, pk=pk, student=request.user)
     if not booking.can_delete:
         messages.error(request, "Cancel this booking first, then you can delete it.")
@@ -96,24 +100,27 @@ def booking_delete(request, pk):
 @require_POST
 def booking_respond(request, pk):
     """A tutor confirms or declines a pending request sent to them."""
-    booking = get_object_or_404(Booking, pk=pk, tutor=request.user)
     action = request.POST.get("action")
-    if booking.status != S.PENDING:
-        messages.error(request, "This request has already been answered.")
-    elif action == "confirm":
-        if overlapping(Booking.objects.filter(tutor=request.user, status=S.CONFIRMED),
-                       booking.date, booking.start_time, booking.duration, booking.pk):
-            messages.error(request, "You already have a confirmed session at that time.")
-        else:
-            booking.status = S.CONFIRMED
+    with transaction.atomic():
+        booking = get_object_or_404(Booking.objects.select_for_update(), pk=pk, tutor=request.user)
+        if booking.status != S.PENDING:
+            messages.error(request, "This request has already been answered.")
+        elif action == "confirm":
+            if booking.start_dt < timezone.localtime().replace(tzinfo=None):
+                messages.error(request, "This session time has already passed.")
+            elif overlapping(Booking.objects.filter(tutor=request.user, status=S.CONFIRMED),
+                             booking.date, booking.start_time, booking.duration, booking.pk):
+                messages.error(request, "You already have a confirmed session at that time.")
+            else:
+                booking.status = S.CONFIRMED
+                booking.save(update_fields=["status", "updated_at"])
+                messages.success(request, "Booking confirmed.")
+        elif action == "decline":
+            booking.status = S.DECLINED
             booking.save(update_fields=["status", "updated_at"])
-            messages.success(request, "Booking confirmed.")
-    elif action == "decline":
-        booking.status = S.DECLINED
-        booking.save(update_fields=["status", "updated_at"])
-        messages.success(request, "Booking declined.")
-    else:
-        messages.error(request, "Unknown action.")
+            messages.success(request, "Booking declined.")
+        else:
+            messages.error(request, "Unknown action.")
     return redirect("booking_list")
 
 

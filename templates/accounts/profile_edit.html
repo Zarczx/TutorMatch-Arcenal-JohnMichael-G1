@@ -6,7 +6,7 @@
   <div class="row"><div>{% include 'partials/field.html' with f=form.first_name %}</div><div>{% include 'partials/field.html' with f=form.last_name %}</div></div>
   {% include 'partials/field.html' with f=form.email %}
   {% include 'partials/field.html' with f=form.phone %}
-  {% if form.subjects %}{% include 'partials/field.html' with f=form.subjects %}{% include 'partials/field.html' with f=form.hourly_rate %}{% endif %}
+  {% if form.hourly_rate %}{% include 'partials/field.html' with f=form.hourly_rate %}{% endif %}
   {% include 'partials/field.html' with f=form.bio %}
   {% include 'partials/field.html' with f=form.photo %}
   <div style="display:flex;gap:10px;margin-top:20px"><button class="btn sm" type="submit">Save changes</button><a class="btn ghost" href="{% url 'profile' %}">Cancel</a></div>

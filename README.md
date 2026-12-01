@@ -31,7 +31,9 @@ Use the values from *Project Settings → Database → Connection info* in `.env
 
 ## Tests
 ```bash
-python manage.py test accounts
+python manage.py test            # run all tests
+python manage.py test bookings   # booking core feature only
+python manage.py test accounts   # accounts/standard features only
 ```
 (Tests create their own temporary database, so your PostgreSQL user needs permission to create databases.)
 

@@ -65,14 +65,6 @@ body{overflow-x:hidden}
 .scroll-cue i:after{content:"";position:absolute;left:50%;top:7px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:var(--gold);animation:wheel 1.8s ease-in-out infinite}
 @keyframes wheel{0%{opacity:0;transform:translateY(-3px)}40%{opacity:1}100%{opacity:0;transform:translateY(9px)}}
 
-/* Subject rail */
-.rail{background:var(--gold);color:#0f2a35;overflow:hidden;padding:18px 0;border-block:1px solid rgba(0,0,0,.08)}
-.rail-track{display:flex;width:max-content;animation:rail 40s linear infinite}
-.rail:hover .rail-track{animation-play-state:paused}
-.rail-list{display:flex;list-style:none;margin:0;padding:0}
-.rail-list li{font:700 clamp(18px,2vw,24px) 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em;padding:0 28px;white-space:nowrap;display:flex;align-items:center;gap:28px}
-.rail-list li:after{content:"";width:8px;height:8px;border-radius:50%;background:#0f2a35;opacity:.35;margin-left:28px}
-@keyframes rail{to{transform:translateX(-50%)}}
 
 /* Pinned horizontal "how it works" */
 .how{position:relative;background:var(--paper)}
@@ -171,6 +163,5 @@ body{overflow-x:hidden}
 .how.static .how-progress{display:none}
 @media (prefers-reduced-motion:reduce){
   .split .l,[data-hero-in],.card{opacity:1;transform:none}
-  .rail-track{animation:none}
   .ps-bars span{transform:none}
 }

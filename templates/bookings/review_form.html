@@ -1,0 +1,14 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Review session · TutorMatch{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'booking_list' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>My bookings</a>
+<div class="page-head"><div><h1>How was your session?</h1><p class="sub">{{ booking.subject.name }} with {{ booking.tutor.full_name }}, {{ booking.date|date:"D, M j" }}. Your rating shows on their public profile.</p></div></div>
+<form method="post" class="panel form-narrow" data-reveal novalidate>{% csrf_token %}
+  <fieldset style="border:0;padding:0;margin:0"><legend><label>{{ form.rating.label }}</label></legend>
+    <div class="star-input" data-out="#rating-text">{% for r in form.rating %}{{ r.tag }}<label for="{{ r.id_for_label }}" title="{{ r.choice_label }} of 5"><svg aria-hidden="true"><use href="#i-star"/></svg><span class="sr-only">{{ r.choice_label }} of 5</span></label>{% endfor %}</div>
+    <div class="rating-text" id="rating-text" aria-live="polite"></div>
+    {% for e in form.rating.errors %}<div class="fe">{{ e }}</div>{% endfor %}</fieldset>
+  {% include 'partials/field.html' with f=form.comment %}
+  <div class="btn-row"><button class="btn sm" type="submit">Post review</button><a class="btn ghost" href="{% url 'booking_list' %}">Later</a></div>
+</form>
+{% endblock %}

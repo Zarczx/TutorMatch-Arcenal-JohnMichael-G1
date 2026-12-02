@@ -1,0 +1,27 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}My progress · TutorMatch{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My progress</h1><p class="sub">How your understanding changed in each session, as logged by your tutors on a 1 to 10 scale.</p></div></div>
+<div class="stats">
+  <div class="stat accent" data-reveal><b data-count="{{ logs|length }}">{{ logs|length }}</b><span>Sessions logged</span></div>
+  <div class="stat" data-reveal style="--d:1"><b>{% if avg_gain is not None %}{% if avg_gain > 0 %}+{% endif %}{{ avg_gain }}{% else %}0{% endif %}</b><span>Average gain per session</span></div>
+  <div class="stat" data-reveal style="--d:2"><b data-count="{{ by_subject|length }}">{{ by_subject|length }}</b><span>Subjects studied</span></div>
+  <div class="stat" data-reveal style="--d:3"><b data-count="{{ to_review|length }}">{{ to_review|length }}</b><span>Sessions to review</span></div>
+</div>
+{% if logs %}
+<div class="grid-2">
+  <section class="panel" data-reveal><div class="panel-head"><div><h3>Session by session</h3><p>Oldest first.</p></div>
+    <div class="legend"><span><i style="background:var(--gold)"></i>Before</span><span><i style="background:var(--brand)"></i>After</span></div></div>
+    {% for l in logs %}<div class="progress-row"><div class="head"><div><b>{{ l.booking.subject.name }}</b><small>{{ l.booking.date|date:"M j, Y" }}, with {{ l.booking.tutor.full_name }}</small></div><span class="gain{% if l.gain < 0 %} neg{% endif %}">{{ l.understanding_before }} to {{ l.understanding_after }}</span></div>
+      <div class="compare"><div class="meter gold" style="--v:{% widthratio l.understanding_before 10 100 %}%"><i></i></div><div class="meter" style="--v:{% widthratio l.understanding_after 10 100 %}%"><i></i></div></div>
+      <p class="hint">Topics: {{ l.topics_covered }}</p></div>{% endfor %}
+  </section>
+  <section class="panel" data-reveal><div class="panel-head"><div><h3>By subject</h3><p>Average understanding before and after.</p></div></div>
+    {% for s in by_subject %}<div class="progress-row"><div class="head"><div><b>{{ s.name }}</b><small>{{ s.n }} session{{ s.n|pluralize }}</small></div><span class="gain{% if s.gain < 0 %} neg{% endif %}">{% if s.gain > 0 %}+{% endif %}{{ s.gain }}</span></div>
+      <div class="compare"><div class="meter gold" style="--v:{% widthratio s.before 10 100 %}%"><i></i></div><div class="meter" style="--v:{% widthratio s.after 10 100 %}%"><i></i></div></div></div>{% endfor %}
+  </section>
+</div>
+{% else %}
+<div class="panel empty" data-reveal><h3>No sessions logged yet</h3><p>After you complete a session, your tutor records the topics and how your understanding changed. It shows up here.</p><a class="btn sm" href="{% url 'tutor_list' %}">Find a tutor</a></div>
+{% endif %}
+{% endblock %}

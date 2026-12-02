@@ -1,19 +1,11 @@
 {% extends 'accounts/app_base.html' %}
-{% load static %}
 {% block title %}My profile · TutorMatch{% endblock %}
 {% block content %}
-<div class="page-top">
-  <div>
-    <h1>My profile</h1>
-    
-  </div>
-  
-</div>
+<div class="page-head"><div><h1>My profile</h1><p class="sub">Only you can see your contact details.</p></div>{% if user.role == 'tutor' %}<a class="btn ghost" href="{% url 'tutor_detail' user.pk %}">View public profile</a>{% endif %}</div>
 
-
-<div class="profile-card">
+<div class="profile-card" data-reveal>
   <div class="profile-head">
-    {% if user.photo %}<img class="avatar" src="{{ user.photo.url }}" alt="Your profile photo">{% else %}<div class="avatar" aria-hidden="true">{{ user.initials }}</div>{% endif %}
+    {% include 'partials/avatar.html' with u=user %}
     <div>
       <h2>{{ user.full_name }}</h2>
       <span class="pill">{{ user.get_role_display }}</span>
@@ -28,6 +20,7 @@
     {% if user.role == 'tutor' %}
     <div><dt>Subjects</dt><dd>{% for s in user.teaches.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}Not set{% endfor %}</dd></div>
     <div><dt>Rate per hour</dt><dd>{% if user.hourly_rate %}₱{{ user.hourly_rate }}{% else %}Not set{% endif %}</dd></div>
+    <div><dt>Weekly availability</dt><dd>{% for s in user.slots.all %}{{ s.short_day }} {{ s.start_time|time:"g:i" }}-{{ s.end_time|time:"g:i A" }}{% if not forloop.last %}, {% endif %}{% empty %}Not set. <a href="{% url 'availability' %}">Add times</a>{% endfor %}</dd></div>
     {% endif %}
     <div class="wide"><dt>Bio</dt><dd>{{ user.bio|default:"Not set" }}</dd></div>
   </dl>

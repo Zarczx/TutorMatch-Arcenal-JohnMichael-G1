@@ -1,1 +1,1 @@
-{% for m in messages %}<div class="msg {% if m.level_tag == 'success' %}ok{% else %}err{% endif %}" role="alert">{{ m }}</div>{% endfor %}
+{% for m in messages %}<div class="msg {% if m.level_tag == 'success' %}ok{% else %}err{% endif %}" role="alert"><svg class="i" aria-hidden="true"><use href="#{% if m.level_tag == 'success' %}i-check{% else %}i-x{% endif %}"/></svg><span>{{ m }}</span></div>{% endfor %}

@@ -44,15 +44,7 @@
       </div>
     </div>
   </div>
-  <a class="scroll-cue" href="#subjects"><span>Scroll</span><i></i></a>
-</section>
-
-<section class="rail" id="subjects" aria-label="Subjects you can get help with">
-  <div class="rail-track">
-    {% with names=subject_names %}
-    {% for pass in "ab" %}<ul class="rail-list"{% if forloop.last %} aria-hidden="true"{% endif %}>{% if names %}{% for n in names %}<li>{{ n }}</li>{% endfor %}{% else %}<li>Programming 1</li><li>Data Structures</li><li>Discrete Mathematics</li><li>Database Systems</li><li>Web Development</li><li>Calculus</li><li>Statistics</li><li>Physics</li><li>Networking</li><li>Technical Writing</li>{% endif %}</ul>{% endfor %}
-    {% endwith %}
-  </div>
+  <a class="scroll-cue" href="#how"><span>Scroll</span><i></i></a>
 </section>
 
 <section class="how" id="how" data-hscroll>

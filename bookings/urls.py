@@ -10,4 +10,10 @@ urlpatterns = [
     path("bookings/<int:pk>/delete/", views.booking_delete, name="booking_delete"),
     path("bookings/<int:pk>/respond/", views.booking_respond, name="booking_respond"),
     path("bookings/<int:pk>/complete/", views.booking_complete, name="booking_complete"),
+    path("bookings/<int:pk>/log/", views.session_log, name="session_log"),
+    path("bookings/<int:pk>/review/", views.review_create, name="review_create"),
+    path("progress/", views.progress, name="progress"),
+    path("notifications/", views.notification_list, name="notifications"),
+    path("notifications/read-all/", views.notification_read_all, name="notifications_read_all"),
+    path("notifications/<int:pk>/", views.notification_open, name="notification_open"),
 ]

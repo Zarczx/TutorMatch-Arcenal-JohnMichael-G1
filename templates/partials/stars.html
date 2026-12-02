@@ -1,0 +1,1 @@
+{% if value %}<span class="rating"><span class="stars{% if lg %} lg{% endif %}" style="--r:{{ value|floatformat:2 }}" role="img" aria-label="Rated {{ value|floatformat:1 }} out of 5"></span>{{ value|floatformat:1 }}{% if count is not None %} <small>({{ count }})</small>{% endif %}</span>{% else %}<span class="rating"><small>No ratings yet</small></span>{% endif %}

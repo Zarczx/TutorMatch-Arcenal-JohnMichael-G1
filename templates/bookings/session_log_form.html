@@ -1,0 +1,16 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Log session · TutorMatch{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'booking_list' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Booking requests</a>
+<div class="page-head"><div><h1>Log this session</h1><p class="sub">{{ booking.subject.name }} with {{ booking.student.full_name }}, {{ booking.date|date:"D, M j" }}. {{ booking.student.first_name|default:"The student" }} will see this on their progress report.</p></div></div>
+<form method="post" class="panel form-narrow" data-reveal novalidate>{% csrf_token %}
+  {% include 'partials/field.html' with f=form.topics_covered %}
+  {% for f in form %}{% if f.name != 'topics_covered' %}
+  <fieldset style="border:0;padding:0;margin:0"><legend><label style="margin-top:18px">{{ f.label }}</label></legend>
+    <div class="scale">{% for r in f %}{{ r.tag }}<label for="{{ r.id_for_label }}">{{ r.choice_label }}</label>{% endfor %}</div>
+    {% for e in f.errors %}<div class="fe">{{ e }}</div>{% endfor %}</fieldset>
+  {% endif %}{% endfor %}
+  <p class="hint">1 means lost, 10 means they could teach it.</p>
+  <div class="btn-row"><button class="btn sm" type="submit">Save log</button><a class="btn ghost" href="{% url 'booking_list' %}">Later</a></div>
+</form>
+{% endblock %}

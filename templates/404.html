@@ -1,10 +1,11 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load static %}
 {% block title %}Page not found · TutorMatch{% endblock %}
 {% block body %}
-<div style="text-align:center;padding:80px 16px;color:#e6f0f2">
-  <h1 style="font-size:64px;margin:0">404</h1>
+<main class="err-page"><div>
+  <img src="{% static 'img/owl.png' %}" alt="">
+  <h1>404</h1>
   <h2>We couldn’t find that page</h2>
   <p>The link may be wrong, or the record no longer exists.</p>
-  <a href="/" style="color:#3fb8a5">Back to home</a>
-</div>
+  <a class="btn gold" href="/">Back to home</a>
+</div></main>
 {% endblock %}

@@ -1,7 +1,8 @@
-"""Fill a local database with demo tutors, students, bookings, logs and reviews.
+"""Fill the database with demo tutors, students, bookings, logs and reviews.
 
 Usage: python manage.py seed_demo
-Safe to run more than once. Do not run it on the production database.
+Safe to run more than once. The deployed demo site runs it in build.sh so the
+test accounts (student_demo, tutor_demo) and sample data always exist.
 """
 from datetime import time, timedelta
 
@@ -37,7 +38,7 @@ COMMENTS = [
 
 
 class Command(BaseCommand):
-    help = "Create demo users and sessions for a local database."
+    help = "Create demo users and sessions (test accounts and sample data)."
 
     @transaction.atomic
     def handle(self, *args, **opts):

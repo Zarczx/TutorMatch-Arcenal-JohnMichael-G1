@@ -1,8 +1,8 @@
 {% extends 'accounts/auth_base.html' %}
 {% block title %}Log in · TutorMatch{% endblock %}
 {% block content %}
-<h2>Welcome back</h2><p class="sub">Log in to book sessions or manage your bookings.</p>
-
+<h1>Welcome back</h1><p class="sub">Log in to book sessions or manage your bookings.</p>
+{% if form.non_field_errors %}<div class="msg err" role="alert">Invalid username or password. Check your details and try again.</div>{% endif %}
 <form method="post" novalidate>{% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
   {% include 'partials/field.html' with f=form.username %}

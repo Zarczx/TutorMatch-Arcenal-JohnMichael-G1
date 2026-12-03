@@ -45,7 +45,7 @@ class LoginView(auth_views.LoginView):
         return super().form_valid(form)
 
     def form_invalid(self, form):
-        messages.error(self.request, "Invalid username or password. Check your details and try again.")
+        # The page shows the error above the form (see login.html), next to the fields it is about.
         return super().form_invalid(form)
 
 

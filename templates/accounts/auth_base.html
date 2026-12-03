@@ -1,18 +1,18 @@
 {% extends 'base.html' %}{% load static %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/auth.css' %}">{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 {% block body %}
 <div class="auth">
-  <section class="board">
-    <a class="logo" href="{% url 'landing' %}"><img src="{% static 'img/head-96.webp' %}" alt="">TutorMatch</a>
-    <div class="mid">
-      <div class="ostage"><span class="chip c1"><span class="stars" style="--r:4.9" aria-hidden="true"></span>4.9 rating</span><span class="chip c2">Understanding 4 to 8</span>
-        <img class="owl" src="{% static 'img/owl.png' %}" alt="TutorMatch owl mascot"><div class="gnd"></div></div>
-      <h1>Find a tutor. See your progress.</h1>
-      <p>Peer tutoring at CIT-U, in one place: pick a subject, book a session, and track how much you’ve improved.</p>
+  <section class="board" aria-hidden="true">
+    {% include 'partials/tile_background.html' with variant='auth' %}
+    <a class="logo" href="{% url 'landing' %}" tabindex="-1"><img src="{% static 'img/head-96.webp' %}" alt="" width="36" height="36">TutorMatch</a>
+    <div class="ostage"><img class="owl" src="{% static 'img/owl.webp' %}" alt="" width="366" height="386" fetchpriority="high"><span class="gnd"></span></div>
+  </section>
+  <main class="formside" id="main">
+    <div class="form-col">
+      <div class="form-top"><a class="btn sm ghost back" href="{% url 'landing' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to home</a>{% include 'partials/theme_toggle.html' %}</div>
+      <div class="box">{% block content %}{% endblock %}</div>
     </div>
-  </section>
-  <section class="formside">
-    <a class="back" href="{% url 'landing' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to home</a>
-    <div class="box">{% block content %}{% endblock %}</div>
-  </section>
+  </main>
 </div>
 {% endblock %}

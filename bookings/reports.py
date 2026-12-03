@@ -44,6 +44,19 @@ def summary(user):
     }
 
 
+def dumbbell_row(name, before, after, n):
+    """One subject row for the before/after chart, with positions on a 0 to 10 scale as percentages."""
+    before, after = round(before, 1), round(after, 1)
+    return {"name": name, "n": n, "before": before, "after": after, "gain": round(after - before, 1),
+            "before_pct": before * 10, "after_pct": after * 10,
+            "lo_pct": min(before, after) * 10, "span_pct": abs(after - before) * 10}
+
+
+# Shown faded behind the empty state, so a new student sees what the chart will look like.
+SAMPLE_ROWS = [dumbbell_row("Data Structures", 4, 8, 3), dumbbell_row("Calculus", 2, 6, 2),
+               dumbbell_row("Programming 1", 3, 6, 2), dumbbell_row("Discrete Math", 5, 7, 1)]
+
+
 def student_progress(student):
     """Student progress report: understanding before and after each logged session."""
     logs = list(SessionLog.objects.filter(booking__student=student)
@@ -53,11 +66,17 @@ def student_progress(student):
                   .annotate(before=Avg("understanding_before"), after=Avg("understanding_after"), n=Count("id"))
                   .order_by("name"))
     gains = [l.gain for l in logs]
+    subjects = [dumbbell_row(s["name"], s["before"], s["after"], s["n"]) for s in by_subject]
+    # Biggest improvement first, so the chart reads as a ranking.
+    subjects.sort(key=lambda s: (-s["gain"], s["name"]))
     return {
         "logs": logs,
         "recent_logs": logs[-4:],
-        "by_subject": [dict(s, before=round(s["before"], 1), after=round(s["after"], 1),
-                            gain=round(s["after"] - s["before"], 1)) for s in by_subject],
+        "by_subject": subjects,
+        "timeline": [{"date": l.booking.date.isoformat(), "subject": l.booking.subject.name,
+                      "tutor": l.booking.tutor.full_name, "before": l.understanding_before,
+                      "after": l.understanding_after, "topics": l.topics_covered} for l in logs],
+        "sample_rows": SAMPLE_ROWS,
         "avg_gain": round(sum(gains) / len(gains), 1) if gains else None,
         "to_review": Booking.objects.filter(student=student, status=S.COMPLETED, review__isnull=True)
                                     .select_related("tutor", "subject"),

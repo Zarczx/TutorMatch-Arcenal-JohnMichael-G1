@@ -1,0 +1,16 @@
+{# Understanding by subject: one row per subject, before dot to after dot on a 0 to 10 scale. rows: by_subject; compact: smaller rows. #}
+<figure class="db{% if compact %} compact{% endif %}"{% if not sample %} data-reveal{% endif %}{% if sample %} aria-hidden="true"{% endif %}>
+  <div class="db-axis" aria-hidden="true"><span></span><div class="db-ticks"><span style="left:0">0</span><span style="left:20%">2</span><span style="left:40%">4</span><span style="left:60%">6</span><span style="left:80%">8</span><span style="left:100%">10</span></div><span></span></div>
+  <ul class="db-rows">
+  {% for s in rows %}
+    <li class="db-row" style="--i:{{ forloop.counter0 }}"{% if not sample %} tabindex="0" aria-label="{{ s.name }}: {{ s.before }} before, {{ s.after }} after, {% if s.gain > 0 %}up {{ s.gain }}{% elif s.gain < 0 %}down {{ s.gain|stringformat:'.1f'|slice:'1:' }}{% else %}no change{% endif %}, {{ s.n }} session{{ s.n|pluralize }}"{% endif %}>
+      <span class="db-name"><b>{{ s.name }}</b><small>{{ s.n }} session{{ s.n|pluralize }}</small></span>
+      <span class="db-track" style="--b:{{ s.before_pct|stringformat:'.1f' }}%;--a:{{ s.after_pct|stringformat:'.1f' }}%;--lo:{{ s.lo_pct|stringformat:'.1f' }}%;--w:{{ s.span_pct|stringformat:'.1f' }}%;--o:{% if s.gain < 0 %}right{% else %}left{% endif %}" aria-hidden="true">
+        <i class="db-bar"></i><i class="db-dot b"></i><i class="db-dot a"></i>
+      </span>
+      <span class="db-gain{% if s.gain < 0 %} neg{% endif %}" aria-hidden="true">{% if s.gain > 0 %}+{% endif %}{{ s.gain|stringformat:'.1f' }}</span>
+      {% if not sample %}<span class="db-tip" aria-hidden="true">{{ s.before|stringformat:'.1f' }} before, {{ s.after|stringformat:'.1f' }} after</span>{% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+</figure>

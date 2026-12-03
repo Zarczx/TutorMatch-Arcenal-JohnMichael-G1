@@ -1,5 +1,6 @@
 {% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}Student dashboard · TutorMatch{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/charts.css' %}">{% endblock %}
 {% block content %}
 <section class="hello" data-reveal>
   <div><h1>Hi, {{ user.first_name|default:user.username }}</h1>
@@ -31,12 +32,10 @@
 
 <div class="grid-2">
   <section class="panel" data-reveal data-tour="progress-card">
-    <div class="panel-head"><div><h3>Your progress</h3><p>Understanding before and after each logged session, out of 10.</p></div>
+    <div class="panel-head"><div><h3>Your progress</h3><p>Average understanding by subject, out of 10.</p></div>
       <div class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></div></div>
-    {% for l in recent_logs %}
-      <div class="progress-row"><div class="head"><div><b>{{ l.booking.subject.name }}</b><small>{{ l.booking.date|date:"M j" }}, with {{ l.booking.tutor.full_name }}</small></div><span class="gain{% if l.gain < 0 %} neg{% endif %}">{% if l.gain > 0 %}+{% endif %}{{ l.gain }}</span></div>
-        <div class="compare"><div class="meter gold" style="--v:{% widthratio l.understanding_before 10 100 %}%"><i></i></div><div class="meter" style="--v:{% widthratio l.understanding_after 10 100 %}%"><i></i></div></div></div>
-    {% empty %}<div class="empty"><h3>No progress logged yet</h3><p>After a completed session, your tutor records how your understanding changed.</p></div>{% endfor %}
+    {% if by_subject %}{% include 'partials/dumbbell.html' with rows=by_subject|slice:":4" compact=True %}
+    {% else %}<div class="empty"><h3>No progress logged yet</h3><p>After a completed session, your tutor records how your understanding changed.</p></div>{% endif %}
     {% if recent_logs %}<p class="panel-foot"><a class="link" href="{% url 'progress' %}">Open the full progress report</a></p>{% endif %}
   </section>
   <section class="panel" data-reveal data-tour="checklist">

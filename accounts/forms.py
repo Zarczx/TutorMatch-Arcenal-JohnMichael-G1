@@ -1,4 +1,9 @@
+import uuid
+from io import BytesIO
+
 from django import forms
+from django.core.files.uploadedfile import InMemoryUploadedFile
+from PIL import Image, ImageOps, UnidentifiedImageError
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import MAX_HOURLY_RATE, User
@@ -38,11 +43,14 @@ class LoginForm(AuthenticationForm):
 
 
 class ProfileForm(forms.ModelForm):
+    remove_photo = forms.BooleanField(required=False, label="Remove my photo")
+
     class Meta:
         model = User
         fields = ("first_name", "last_name", "email", "phone", "bio", "photo", "hourly_rate")
-        widgets = {"bio": forms.Textarea(attrs={"rows": 3})}
-        labels = {"hourly_rate": "Rate per hour (₱)"}
+        widgets = {"bio": forms.Textarea(attrs={"rows": 3}),
+                   "photo": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"})}
+        labels = {"hourly_rate": "Rate per hour (₱)", "phone": "Contact number", "photo": "Profile photo"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -53,6 +61,21 @@ class ProfileForm(forms.ModelForm):
         else:
             self.fields["hourly_rate"].widget.attrs.update({"min": 0, "max": int(MAX_HOURLY_RATE), "step": 10})
             self.fields["hourly_rate"].help_text = f"Up to ₱{MAX_HOURLY_RATE:,.0f} per hour."
+
+    def save(self, commit=True):
+        old = User.objects.filter(pk=self.instance.pk).values_list("photo", flat=True).first() if self.instance.pk else ""
+        user = super().save(commit=False)
+        new_upload = "photo" in self.changed_data and self.cleaned_data.get("photo")
+        if self.cleaned_data.get("remove_photo") and not new_upload:
+            user.photo = None
+        if commit:
+            user.save()
+            if old and old != (user.photo.name if user.photo else ""):
+                try:
+                    user.photo.storage.delete(old)  # tidy up the replaced file; a failure here is harmless
+                except Exception:
+                    pass
+        return user
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -70,9 +93,28 @@ class ProfileForm(forms.ModelForm):
 
     def clean_photo(self):
         photo = self.cleaned_data.get("photo")
-        if photo and hasattr(photo, "size"):
-            if photo.size > 2 * 1024 * 1024:
-                raise forms.ValidationError("Photo must be 2 MB or smaller.")
-            if getattr(photo, "content_type", "") not in ("image/jpeg", "image/png", "image/webp"):
+        if photo and hasattr(photo, "content_type"):  # a new upload, not the photo already saved
+            if photo.size > PHOTO_MAX_BYTES:
+                raise forms.ValidationError("Photo must be 5 MB or smaller.")
+            if photo.content_type not in ("image/jpeg", "image/png", "image/webp"):
                 raise forms.ValidationError("Photo must be a JPG, PNG, or WebP image.")
+            photo = square_photo(photo, self.instance.pk)
         return photo
+
+
+PHOTO_MAX_BYTES = 5 * 1024 * 1024
+PHOTO_SIZE = 512
+
+
+def square_photo(upload, user_id):
+    """Center-crop to a square, resize to 512px and save as WebP under a new name (so caches never show the old one)."""
+    try:
+        img = Image.open(upload)
+        img = ImageOps.exif_transpose(img)
+    except (UnidentifiedImageError, OSError):
+        raise forms.ValidationError("This file isn’t a readable image. Try a different JPG, PNG, or WebP.")
+    img = ImageOps.fit(img.convert("RGB"), (PHOTO_SIZE, PHOTO_SIZE), Image.LANCZOS)
+    out = BytesIO()
+    img.save(out, "WEBP", quality=85, method=6)
+    name = f"{user_id or 'new'}-{uuid.uuid4().hex[:12]}.webp"
+    return InMemoryUploadedFile(out, "photo", name, "image/webp", out.tell(), None)

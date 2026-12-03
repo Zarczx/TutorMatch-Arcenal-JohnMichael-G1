@@ -519,3 +519,20 @@ dialog.confirm .btn-row{justify-content:flex-end}
 .tiles.paused *,.tiles.paused{animation-play-state:paused!important}
 @media (max-width:700px){.tile-cube{display:none}}
 @media (prefers-reduced-motion:reduce){.tiles *{animation:none!important}}
+
+/* Profile photo upload */
+.photo-edit{display:flex;gap:var(--s-6);align-items:flex-start;padding-bottom:var(--s-6);margin-bottom:var(--s-6);border-bottom:1px solid var(--border)}
+.photo-preview{flex-shrink:0;position:relative}
+.photo-preview .avatar{--size:104px}
+.photo-preview.cropped .avatar{border-radius:var(--r-card)}
+.photo-preview.cropped:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--teal);pointer-events:none}
+.photo-ctl{flex:1;min-width:0}
+.photo-ctl>label{margin-bottom:var(--s-1)}
+.photo-edit input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.file-btn{margin:0}
+.photo-edit input[type=file]:focus-visible+label,.file-btn:focus-within{outline:2px solid var(--ring);outline-offset:2px}
+.check{display:inline-flex;align-items:center;gap:var(--s-2);margin:0;font-weight:500;cursor:pointer}
+.check input{accent-color:var(--teal);width:18px;height:18px}
+.upload-bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:var(--s-3)}
+.upload-bar i{display:block;height:100%;width:var(--p,0%);background:var(--teal);transition:width .15s linear}
+@media (max-width:560px){.photo-edit{flex-direction:column}}

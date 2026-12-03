@@ -1,14 +1,29 @@
 {% extends 'accounts/app_base.html' %}
 {% block title %}Edit profile · TutorMatch{% endblock %}
+{% block scripts %}{% load static %}<script src="{% static 'js/photo.js' %}" defer></script>{% endblock %}
 {% block content %}
+<a class="crumb" href="{% url 'profile' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>My profile</a>
 <div class="page-head"><div><h1>Edit profile</h1><p class="sub">Your name, photo and bio appear on bookings{% if user.role == 'tutor' %} and on your public profile{% endif %}.</p></div></div>
-<form method="post" enctype="multipart/form-data" class="panel form-narrow" data-reveal novalidate>{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="panel form-narrow" novalidate data-photo-form>{% csrf_token %}
+  <div class="photo-edit{% if form.photo.errors %} has-error{% endif %}" data-tour="photo">
+    <div class="photo-preview" data-photo-preview>{% include 'partials/avatar.html' with u=user size='lg' %}</div>
+    <div class="photo-ctl">
+      <label for="{{ form.photo.id_for_label }}">Profile photo</label>
+      <p class="help">JPG, PNG or WebP up to 5 MB. We crop it to a square and resize it to 512 pixels.</p>
+      <div class="btn-row mt-3">
+        <label class="btn sm secondary file-btn" for="{{ form.photo.id_for_label }}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span data-photo-label>{% if user.photo %}Change photo{% else %}Choose image{% endif %}</span></label>
+        {{ form.photo }}
+        {% if user.photo %}<label class="check"><input type="checkbox" name="remove_photo" id="id_remove_photo" data-photo-remove> Remove my photo</label>{% endif %}
+      </div>
+      <div class="upload-bar" hidden data-photo-progress><i></i></div>
+      <p class="fe" data-photo-error {% if not form.photo.errors %}hidden{% endif %} role="alert">{% for e in form.photo.errors %}{{ e }} {% endfor %}</p>
+    </div>
+  </div>
   <div class="row"><div>{% include 'partials/field.html' with f=form.first_name %}</div><div>{% include 'partials/field.html' with f=form.last_name %}</div></div>
   {% include 'partials/field.html' with f=form.email %}
   {% include 'partials/field.html' with f=form.phone %}
   {% if form.hourly_rate %}{% include 'partials/field.html' with f=form.hourly_rate %}{% endif %}
   {% include 'partials/field.html' with f=form.bio %}
-  {% include 'partials/field.html' with f=form.photo %}
-  <div class="btn-row"><button class="btn sm" type="submit">Save changes</button><a class="btn sm secondary" href="{% url 'profile' %}">Cancel</a></div>
+  <div class="btn-row"><button class="btn" type="submit">Save changes</button><a class="btn secondary" href="{% url 'profile' %}">Cancel</a></div>
 </form>
 {% endblock %}

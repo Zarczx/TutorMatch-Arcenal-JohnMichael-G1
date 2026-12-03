@@ -5,7 +5,7 @@
   <div><h1>Hi, {{ user.first_name|default:user.username }}</h1>
     <p>{% if stats.upcoming %}You have {{ stats.upcoming }} confirmed session{{ stats.upcoming|pluralize }} coming up.{% elif stats.pending %}{{ stats.pending }} request{{ stats.pending|pluralize }} waiting for a tutor to reply.{% else %}Find a tutor for the subject you’re stuck on and send a request.{% endif %}</p>
     <div class="btn-row"><a class="btn" href="{% url 'tutor_list' %}">Find a tutor</a><a class="btn on-dark secondary" href="{% url 'progress' %}">See my progress</a></div></div>
-  <img src="{% static 'img/owl.png' %}" alt="">
+  <img src="{% static 'img/owl.webp' %}" alt="" width="366" height="386">
 </section>
 
 <div class="stats">

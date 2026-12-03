@@ -4,6 +4,7 @@ services:
     name: tutormatch
     runtime: python
     plan: free
+    region: singapore
     repo: https://github.com/Zarczx/TutorMatch-Arcenal-JohnMichael-G1
     branch: main
     autoDeploy: true

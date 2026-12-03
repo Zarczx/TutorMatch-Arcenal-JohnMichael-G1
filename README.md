@@ -3,7 +3,7 @@
 IT317 project (Django + PostgreSQL/Supabase), deployed on Render.
 
 ## Live demo
-- **Deployment link:** https://tutormatch.onrender.com *(free hosting sleeps when idle; the first load can take up to a minute)*
+- **Deployment link:** https://tutormatch-jfak.onrender.com *(free hosting sleeps when idle; the first load can take up to a minute)*
 - **Repository:** https://github.com/Zarczx/TutorMatch-Arcenal-JohnMichael-G1
 
 ### Test accounts (test passwords only)
@@ -69,7 +69,7 @@ Production setup:
 
 Steps followed:
 1. **Supabase:** create a project → *Connect* → copy the **Session pooler** connection string (port 5432; it works over IPv4, which Render's free plan needs) and put the database password in it.
-2. **Render:** *New → Web Service* → connect the GitHub repository → branch `main`, runtime **Python 3**, build command `./build.sh`, start command `gunicorn tutormatch.wsgi:application`, instance type **Free**. (Or *New → Blueprint* and pick this repository to use `render.yaml`.)
+2. **Render:** *New → Web Service* → connect the GitHub repository → branch `main`, region **Singapore**, runtime **Python 3**, build command `./build.sh`, start command `gunicorn tutormatch.wsgi:application`, instance type **Free**. (Or *New → Blueprint* and pick this repository to use `render.yaml`.)
 3. **Environment variables** on Render: `SECRET_KEY` (a long random value), `DATABASE_URL` (the Supabase string), `DEBUG=False`, `PYTHON_VERSION=3.13.5`.
 4. Deploy. The build log shows `collectstatic`, the migrations and "Demo data ready".
 5. Check in a private window: the site opens over HTTPS, static files load, `/some-bad-url/` shows the custom 404 page, and both test accounts can log in and use the booking feature.

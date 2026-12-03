@@ -1,18 +1,24 @@
-{% extends 'accounts/app_base.html' %}{% load static %}
+{% extends 'accounts/app_base.html' %}
 {% block title %}Bookings · TutorMatch{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="{% static 'css/bookings.css' %}">
-<h1>{% if user.role == 'tutor' %}Booking requests{% else %}My bookings{% endif %}</h1>
-<p class="sub">{% if user.role == 'tutor' %}Confirm or decline sessions students request.{% else %}Track your requests and sessions.{% endif %}</p>
-<div class="tabs"><a href="{% url 'booking_list' %}" class="{% if not status %}on{% endif %}">All</a>
-  {% for value, label in statuses %}<a href="?status={{ value }}" class="{% if status == value %}on{% endif %}">{{ label }}</a>{% endfor %}</div>
+<div class="page-head"><div><h1>{% if user.role == 'tutor' %}Booking requests{% else %}My bookings{% endif %}</h1>
+  <p class="sub">{% if user.role == 'tutor' %}Confirm or decline sessions students request, then log how each one went.{% else %}Track your requests and sessions, and rate the ones you finished.{% endif %}</p></div>
+  {% if user.role == 'student' %}<a class="btn sm" href="{% url 'tutor_list' %}">Book a new session</a>{% endif %}</div>
+<nav class="tabs" aria-label="Filter by status"><a href="{% url 'booking_list' %}" class="{% if not status %}on{% endif %}">All <small>{{ total }}</small></a>
+  {% for value, label, n in statuses %}<a href="?status={{ value }}" class="{% if status == value %}on{% endif %}">{{ label }} <small>{{ n }}</small></a>{% endfor %}</nav>
 {% for b in bookings %}
-<div class="panel booking">
-  <div>
+<article class="panel booking" data-reveal style="--d:{{ forloop.counter0|add:0 }}">
+  <div class="datebox"><small>{{ b.date|date:"M" }}</small><b>{{ b.date|date:"j" }}</b></div>
+  <div class="info">
     <h3>{{ b.subject.name }}</h3>
-    <p>{% if user.role == 'tutor' %}Student: {{ b.student.full_name }}{% else %}Tutor: {{ b.tutor.full_name }}{% endif %}</p>
-    <p>{{ b.date|date:"D, M j, Y" }} · {{ b.start_time|time:"g:i A" }} – {{ b.end_time|time:"g:i A" }}</p>
+    <p>{% if user.role == 'tutor' %}Student: {{ b.student.full_name }}{% else %}Tutor: <a href="{% url 'tutor_detail' b.tutor_id %}">{{ b.tutor.full_name }}</a>{% endif %}</p>
+    <p>{{ b.date|date:"D, M j, Y" }}, {{ b.start_time|time:"g:i A" }} to {{ b.end_time|time:"g:i A" }}</p>
     {% if b.notes %}<p class="notes">“{{ b.notes }}”</p>{% endif %}
+    {% if b.log or b.review %}<div class="extra">
+      {% if b.log %}<div class="compare"><div class="lbl"><span>Understanding {{ b.log.understanding_before }} to {{ b.log.understanding_after }} out of 10</span><span class="gain{% if b.log.gain < 0 %} neg{% endif %}">{% if b.log.gain > 0 %}+{% endif %}{{ b.log.gain }}</span></div>
+        <div class="meter" style="--v:{% widthratio b.log.understanding_after 10 100 %}%"><i></i></div><p>Topics: {{ b.log.topics_covered }}</p></div>{% endif %}
+      {% if b.review %}<div>{% include 'partials/stars.html' with value=b.review.rating %}{% if b.review.comment %}<p>“{{ b.review.comment }}”</p>{% endif %}</div>{% endif %}
+    </div>{% endif %}
   </div>
   <div class="b-side">
     <span class="pill st-{{ b.status }}">{{ b.get_status_display }}</span>
@@ -23,15 +29,17 @@
         <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button class="btn ghost" type="submit">Decline</button></form>
       {% endif %}
       {% if b.can_complete %}<form method="post" action="{% url 'booking_complete' b.pk %}">{% csrf_token %}<button class="btn sm" type="submit">Mark completed</button></form>{% endif %}
+      {% if b.status == 'completed' and not b.log %}<a class="btn sm gold" href="{% url 'session_log' b.pk %}">Log session</a>{% endif %}
     {% else %}
       {% if b.can_edit %}<a class="btn ghost" href="{% url 'booking_update' b.pk %}">Edit</a>{% endif %}
       {% if b.can_cancel %}<form method="post" action="{% url 'booking_cancel' b.pk %}">{% csrf_token %}<button class="btn ghost" type="submit">Cancel</button></form>{% endif %}
       {% if b.can_delete %}<a class="btn ghost danger" href="{% url 'booking_delete' b.pk %}">Delete</a>{% endif %}
+      {% if b.status == 'completed' and not b.review %}<a class="btn sm gold" href="{% url 'review_create' b.pk %}">Leave a review</a>{% endif %}
     {% endif %}
     </div>
   </div>
-</div>
+</article>
 {% empty %}
-<div class="panel empty">{% if user.role == 'tutor' %}No requests yet.{% else %}No bookings yet. <a href="{% url 'tutor_list' %}">Find a tutor</a> to get started.{% endif %}</div>
+<div class="panel empty">{% if user.role == 'tutor' %}<h3>No requests yet</h3><p>Keep your subjects and availability up to date so students can find you.</p><a class="btn sm" href="{% url 'availability' %}">Edit availability</a>{% else %}<h3>No bookings yet</h3><p>Find a tutor to get started.</p><a class="btn sm" href="{% url 'tutor_list' %}">Find a tutor</a>{% endif %}</div>
 {% endfor %}
 {% endblock %}

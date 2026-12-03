@@ -5,6 +5,9 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
+from bookings.reports import sessions_per_subject, student_progress, summary, tutor_performance
+from directory.views import with_stats
+
 from .decorators import role_required
 from .forms import LoginForm, ProfileForm, RegisterForm
 from .models import User
@@ -59,12 +62,21 @@ def dashboard(request):
 
 @role_required(User.Role.STUDENT)
 def student_dashboard(request):
-    return render(request, "accounts/dashboard_student.html")
+    ctx = summary(request.user)
+    ctx.update(student_progress(request.user))
+    ctx["top_tutors"] = (with_stats(User.objects.filter(role="tutor", is_active=True, teaches__isnull=False).distinct())
+                         .prefetch_related("teaches").order_by("-avg_rating", "-sessions_done", "first_name")[:8])
+    return render(request, "accounts/dashboard_student.html", ctx)
 
 
 @role_required(User.Role.TUTOR)
 def tutor_dashboard(request):
-    return render(request, "accounts/dashboard_tutor.html")
+    ctx = summary(request.user)
+    ctx.update(tutor_performance(request.user))
+    ctx["pending"] = request.user.bookings_received.filter(status="pending").select_related("student", "subject")[:5]
+    ctx["subject_report"] = sessions_per_subject()[:6]
+    ctx["slot_count"] = request.user.slots.count()
+    return render(request, "accounts/dashboard_tutor.html", ctx)
 
 
 @login_required

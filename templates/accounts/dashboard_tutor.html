@@ -1,9 +1,74 @@
-{% extends 'accounts/app_base.html' %}{% load booking_tags %}
+{% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}Tutor dashboard · TutorMatch{% endblock %}
 {% block content %}
-<h1>Hi, {{ user.first_name|default:user.username }}</h1><p class="sub">Your booking requests and sessions.</p>
-{% booking_summary %}
-<div class="panel"><h3>Your subjects</h3>
-  <p style="margin:0 0 14px">{% for s in user.teaches.all %}<span class="pill">{{ s.name }}</span> {% empty %}You haven’t chosen any subjects yet.{% endfor %}</p>
-  <a class="btn sm" href="{% url 'my_subjects' %}">Edit my subjects</a></div>
+<section class="hello" data-reveal>
+  <div><h1>Hi, {{ user.first_name|default:user.username }}</h1>
+    <p>{% if stats.pending %}{{ stats.pending }} request{{ stats.pending|pluralize }} waiting for your reply.{% elif to_log %}{{ to_log|length }} completed session{{ to_log|length|pluralize }} still need{{ to_log|length|pluralize:"s," }} a progress log.{% else %}You’re all caught up. Keep your availability current so students can book you.{% endif %}</p>
+    <div class="btn-row"><a class="btn sm gold" href="{% url 'booking_list' %}?status=pending">Review requests</a><a class="btn ghost" href="{% url 'availability' %}">Edit availability</a></div></div>
+  <img src="{% static 'img/owl.png' %}" alt="">
+</section>
+
+<div class="stats">
+  <div class="stat accent" data-reveal style="--d:0"><b data-count="{{ stats.pending }}">{{ stats.pending }}</b><span>Requests to review</span></div>
+  <div class="stat" data-reveal style="--d:1"><b data-count="{{ stats.upcoming }}">{{ stats.upcoming }}</b><span>Upcoming sessions</span></div>
+  <div class="stat" data-reveal style="--d:2"><b data-count="{{ stats.completed }}">{{ stats.completed }}</b><span>Sessions completed</span></div>
+  <div class="stat" data-reveal style="--d:3"><b>{% if rating.avg %}{{ rating.avg }}{% else %}New{% endif %}</b><span>Average rating{% if rating.count %}, {{ rating.count }} review{{ rating.count|pluralize }}{% endif %}</span></div>
+</div>
+
+{% if pending %}
+<section class="panel" data-reveal><div class="panel-head"><div><h3>New requests</h3><p>Confirm or decline. The student gets an email either way.</p></div></div>
+  {% for b in pending %}<div class="item"><div><b>{{ b.subject.name }}</b> with {{ b.student.full_name }}<small>{{ b.date|date:"D, M j" }} at {{ b.start_time|time:"g:i A" }}, {{ b.get_duration_display }}</small></div>
+    <div class="b-actions"><form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="confirm"><button class="btn sm" type="submit">Confirm</button></form>
+    <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button class="btn ghost" type="submit">Decline</button></form></div></div>{% endfor %}
+</section>
+{% endif %}
+
+{% if to_log %}
+<section class="panel" data-reveal><div class="panel-head"><div><h3>Sessions to log</h3><p>Record topics and the student’s understanding so they can see their progress.</p></div></div>
+  {% for b in to_log %}<div class="item"><div>{{ b.subject.name }} with {{ b.student.full_name }}<small>{{ b.date|date:"D, M j" }}</small></div><a class="btn sm gold" href="{% url 'session_log' b.pk %}">Log session</a></div>{% endfor %}
+</section>
+{% endif %}
+
+<section class="panel slider" data-slider data-reveal>
+  <div class="panel-head"><div><h3>Upcoming and pending</h3><p>Your next sessions, in date order.</p></div>
+    {% if upcoming|length > 1 %}<div class="slider-nav"><button type="button" data-prev aria-label="Previous"><svg class="i"><use href="#i-left"/></svg></button><button type="button" data-next aria-label="Next"><svg class="i"><use href="#i-right"/></svg></button></div>{% endif %}</div>
+  {% if upcoming %}<div class="slider-track">{% for b in upcoming %}{% include 'partials/session_card.html' %}{% endfor %}</div>
+  {% else %}<div class="empty"><h3>Nothing scheduled yet</h3><p>{% if slot_count %}Requests from students will show up here.{% else %}Add your weekly availability so students know when to book you.{% endif %}</p>{% if not slot_count %}<a class="btn sm" href="{% url 'availability' %}">Add availability</a>{% endif %}</div>{% endif %}
+  <p><a class="link" href="{% url 'booking_list' %}">View all bookings</a></p>
+</section>
+
+<div class="grid-2">
+  <section class="panel" data-reveal>
+    <div class="panel-head"><div><h3>Performance</h3><p>From your reviews and session logs.</p></div><a class="link" href="{% url 'tutor_detail' user.pk %}">View public profile</a></div>
+    <div class="big-rating"><div><b>{% if rating.avg %}{{ rating.avg }}{% else %}0.0{% endif %}</b><span class="stars" style="--r:{{ rating.avg|default:0|floatformat:2 }};display:block;margin-top:8px" role="img" aria-label="Average {{ rating.avg|default:0 }} out of 5"></span></div>
+      <div class="breakdown">{% for r in breakdown %}<div class="bar-row"><span>{{ r.stars }} star</span><div class="meter gold" style="--v:{{ r.pct }}%"><i></i></div><span class="n">{{ r.count }}</span></div>{% endfor %}</div></div>
+    <div class="stats" style="grid-template-columns:1fr 1fr;margin:20px 0 0">
+      <div class="stat"><b>{{ students }}</b><span>Students helped</span></div>
+      <div class="stat"><b>{% if avg_gain is not None %}{% if avg_gain > 0 %}+{% endif %}{{ avg_gain }}{% else %}0{% endif %}</b><span>Average student gain</span></div>
+    </div>
+  </section>
+  <section class="panel" data-reveal>
+    <div class="panel-head"><div><h3>Your sessions per subject</h3><p>Completed sessions only.</p></div></div>
+    {% for s in per_subject %}<div class="bar-row"><span>{{ s.name }}</span><div class="meter" style="--v:{{ s.pct }}%"><i></i></div><span class="n">{{ s.n }}</span></div>
+    {% empty %}<p class="sub" style="margin:0">Complete a session to see this report.</p>{% endfor %}
+    <h3 style="margin-top:22px">Your subjects</h3>
+    <div class="chips" style="margin:10px 0 14px">{% for s in user.teaches.all %}<span class="pill soft">{{ s.name }}</span>{% empty %}<span class="sub" style="margin:0">You haven’t chosen any subjects yet.</span>{% endfor %}</div>
+    <a class="btn ghost" href="{% url 'my_subjects' %}">Edit my subjects</a>
+  </section>
+</div>
+
+{% if reviews %}
+<section class="panel slider" data-slider data-reveal style="margin-top:20px">
+  <div class="panel-head"><div><h3>Recent reviews</h3><p>What students said after their sessions.</p></div>
+    <div class="slider-nav"><button type="button" data-prev aria-label="Previous reviews"><svg class="i"><use href="#i-left"/></svg></button><button type="button" data-next aria-label="Next reviews"><svg class="i"><use href="#i-right"/></svg></button></div></div>
+  <div class="slider-track">{% for r in reviews %}<article class="quote-card">{% include 'partials/stars.html' with value=r.rating %}<p>{{ r.comment|default:"No written comment." }}</p><small>{{ r.booking.student.first_name|default:r.booking.student.username }}, {{ r.booking.subject.name }}</small></article>{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if subject_report %}
+<section class="panel" data-reveal style="margin-top:20px">
+  <div class="panel-head"><div><h3>Sessions per subject across TutorMatch</h3><p>Where students need help most. Add a subject here if you can teach it.</p></div></div>
+  {% for s in subject_report %}<div class="bar-row"><span>{{ s.name }}</span><div class="meter gold" style="--v:{{ s.pct }}%"><i></i></div><span class="n">{{ s.n }}</span></div>{% endfor %}
+</section>
+{% endif %}
 {% endblock %}

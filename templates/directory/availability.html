@@ -1,0 +1,19 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Availability · TutorMatch{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Weekly availability</h1><p class="sub">Students can only request sessions inside these times. Leave it empty to accept any time from 7:00 AM to 8:00 PM.</p></div></div>
+<section class="panel" data-reveal>
+    <div class="panel-head"><div><h3>Your week</h3><p>{{ count }} time slot{{ count|pluralize }}</p></div></div>
+    <div class="week">{% for value, label, day_slots in week %}<div class="day{% if day_slots %} has{% endif %}"><b>{{ label|slice:":3" }}</b>
+      {% for s in day_slots %}<span class="slot">{{ s.start_time|time:"g:i" }}-{{ s.end_time|time:"g:i A" }}
+        <form method="post" action="{% url 'availability_delete' s.pk %}">{% csrf_token %}<button class="x" type="submit" aria-label="Remove {{ label }} {{ s.start_time|time:'g:i A' }}"><svg class="i" style="width:14px;height:14px"><use href="#i-x"/></svg></button></form></span>{% endfor %}
+    </div>{% endfor %}</div>
+  </section>
+  <form method="post" class="panel form-narrow" data-reveal novalidate>{% csrf_token %}
+    <h3>Add a time slot</h3>
+    {% for e in form.non_field_errors %}<div class="msg err" role="alert" style="margin-top:12px">{{ e }}</div>{% endfor %}
+    {% include 'partials/field.html' with f=form.day_of_week %}
+    <div class="row"><div>{% include 'partials/field.html' with f=form.start_time %}</div><div>{% include 'partials/field.html' with f=form.end_time %}</div></div>
+    <div class="btn-row"><button class="btn sm" type="submit"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add slot</button></div>
+  </form>
+{% endblock %}

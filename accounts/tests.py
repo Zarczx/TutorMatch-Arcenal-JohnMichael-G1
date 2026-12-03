@@ -72,3 +72,12 @@ class AccountFeatureTests(TestCase):
         self.client.login(username="maria", password=PW)
         self.client.post(reverse("logout"))
         self.assertEqual(self.client.get(reverse("profile")).status_code, 302)
+
+    def test_tutor_rate_has_a_maximum(self):
+        self.client.login(username="carlo", password=PW)
+        data = dict(first_name="Carlo", last_name="Reyes", email="carlo@cit.edu")
+        r = self.client.post(reverse("profile_edit"), dict(data, hourly_rate="10000"))
+        self.assertContains(r, "can’t be more than ₱1,000")
+        self.assertRedirects(self.client.post(reverse("profile_edit"), dict(data, hourly_rate="1000")), reverse("profile"))
+        self.tutor.refresh_from_db()
+        self.assertEqual(self.tutor.hourly_rate, 1000)

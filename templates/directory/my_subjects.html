@@ -2,7 +2,7 @@
 {% block title %}My subjects · TutorMatch{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>My subjects</h1><p class="sub">Choose the subjects you teach. Students find you through these.</p></div></div>
-<form method="post" class="panel" data-reveal>{% csrf_token %}
+<form method="post" class="panel" data-reveal data-tour="subjects-form">{% csrf_token %}
   <div class="checks">{{ form.subjects }}</div>
   {% if not form.subjects.field.queryset.exists %}<p class="sub">No subjects exist yet. Ask the admin to add some.</p>{% endif %}
   <div class="btn-row"><button class="btn sm" type="submit">Save subjects</button></div>

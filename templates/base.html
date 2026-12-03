@@ -18,12 +18,13 @@ d.setAttribute('data-theme',t);d.classList.remove('no-js');d.classList.add('js')
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-page="{{ request.resolver_match.url_name|default:'' }}"{% if user.is_authenticated %} data-role="{{ user.role }}" data-user="{{ user.pk }}" data-name="{{ user.first_name|default:user.username }}"{% endif %}>
 <a class="skip" href="#main">Skip to content</a>
 {% include 'partials/icons.html' %}
 {% include 'partials/messages.html' %}
 {% block body %}{% endblock %}
 <script src="{% static 'js/app.js' %}"></script>
 {% block scripts %}{% endblock %}
+{% block weng %}{% endblock %}
 </body>
 </html>

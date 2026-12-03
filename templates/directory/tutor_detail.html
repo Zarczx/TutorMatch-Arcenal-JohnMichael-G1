@@ -2,7 +2,7 @@
 {% block title %}{{ tutor.full_name }} · TutorMatch{% endblock %}
 {% block content %}
 {% if user.role == 'student' %}<a class="crumb" href="{% url 'tutor_list' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>All tutors</a>{% endif %}
-<section class="panel profile-hero" data-reveal>
+<section class="panel profile-hero" data-reveal data-tour="public-hero">
   {% include 'partials/avatar.html' with u=tutor %}
   <div><h1>{{ tutor.full_name }}</h1>
     <div class="mt-2">{% include 'partials/stars.html' with value=tutor.avg_rating count=tutor.review_count lg=True %}</div>

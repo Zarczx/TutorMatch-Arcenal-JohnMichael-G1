@@ -1,0 +1,52 @@
+{% load static %}<link rel="stylesheet" href="{% static 'css/weng.css' %}">
+<div class="weng" data-weng hidden>
+  <div class="weng-hint" data-weng-hint hidden role="status">
+    <span>Not sure what to do? Click me.</span>
+    <button type="button" class="weng-x" data-weng-hint-close aria-label="Close tip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+
+  <div class="weng-menu" id="weng-menu" data-weng-menu hidden role="dialog" aria-label="Weng, your guide">
+    <div class="weng-menu-head">
+      <img src="{% static 'img/head-96.webp' %}" alt="" width="40" height="40">
+      <div><b>Hi{% if user.is_authenticated %}, {{ user.first_name|default:user.username }}{% endif %}. I’m Weng.</b><small>What can I help you with?</small></div>
+      <button type="button" class="weng-x" data-weng-close aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="weng-view" data-view="home">
+      <button type="button" class="weng-opt" data-weng-action="page"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span><b>Show me around this page</b><small>A short guided tour of what’s here</small></span></button>
+      <button type="button" class="weng-opt" data-weng-action="full"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span><b>Full tour</b><small data-full-desc>Every page, one after another</small></span></button>
+      <button type="button" class="weng-opt" data-weng-action="ask"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span><b>Ask Weng a question</b><small>Booking, payments, progress and more</small></span></button>
+      <div class="weng-foot">
+        <button type="button" class="weng-link" data-weng-action="sound" aria-pressed="true"><span data-sound-label>Sound on</span></button>
+        <button type="button" class="weng-link" data-weng-action="hide">Hide Weng</button>
+      </div>
+    </div>
+    <div class="weng-view" data-view="ask" hidden>
+      <button type="button" class="weng-back" data-weng-action="home"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back</button>
+      <label class="sr-only" for="weng-q">Your question</label>
+      <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="weng-q" type="search" placeholder="e.g. how do I cancel?" autocomplete="off" data-weng-q></div>
+      <div class="weng-chips" data-weng-chips></div>
+      <div class="weng-answer" data-weng-answer aria-live="polite"></div>
+    </div>
+  </div>
+
+  <button type="button" class="weng-btn" data-weng-btn aria-expanded="false" aria-controls="weng-menu" aria-label="Open Weng, your guide">
+    <img src="{% static 'img/head-96.webp' %}" alt="" width="96" height="96">
+  </button>
+</div>
+
+<div class="tour" data-tour-layer hidden>
+  <div class="tour-shade" data-tour-shade></div>
+  <div class="tour-spot" data-tour-spot></div>
+  <div class="tour-bubble" data-tour-bubble role="dialog" aria-modal="true" aria-labelledby="tour-count" tabindex="-1">
+    <img class="tour-owl" src="{% static 'img/head-96.webp' %}" alt="" width="48" height="48">
+    <p class="tour-text" aria-hidden="true" data-tour-text></p>
+    <p class="sr-only" aria-live="polite" data-tour-live></p>
+    <div class="tour-nav">
+      <span class="tour-count" id="tour-count" data-tour-count></span>
+      <button type="button" class="btn sm ghost" data-tour-skip>Skip</button>
+      <button type="button" class="btn sm secondary" data-tour-back>Back</button>
+      <button type="button" class="btn sm" data-tour-next>Next</button>
+    </div>
+  </div>
+</div>
+<script src="{% static 'js/weng.js' %}" defer></script>

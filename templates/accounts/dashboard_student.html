@@ -8,7 +8,7 @@
   <img src="{% static 'img/owl.webp' %}" alt="" width="366" height="386">
 </section>
 
-<div class="stats">
+<div class="stats" data-tour="tiles">
   <div class="stat accent" data-reveal style="--d:0"><b data-count="{{ stats.upcoming }}">{{ stats.upcoming }}</b><span>Upcoming sessions</span></div>
   <div class="stat" data-reveal style="--d:1"><b data-count="{{ stats.pending }}">{{ stats.pending }}</b><span>Pending requests</span></div>
   <div class="stat" data-reveal style="--d:2"><b data-count="{{ stats.completed }}">{{ stats.completed }}</b><span>Sessions completed</span></div>
@@ -16,12 +16,12 @@
 </div>
 
 {% if to_review %}
-<div class="panel" data-reveal><div class="panel-head"><div><h3>Rate your recent sessions</h3><p>Your rating helps other students choose a tutor.</p></div></div>
+<div class="panel" data-reveal data-tour="to-review"><div class="panel-head"><div><h3>Rate your recent sessions</h3><p>Your rating helps other students choose a tutor.</p></div></div>
   {% for b in to_review %}<div class="item"><div>{{ b.subject.name }} with {{ b.tutor.full_name }}<small>{{ b.date|date:"D, M j" }}</small></div><a class="btn sm" href="{% url 'review_create' b.pk %}">Leave a review</a></div>{% endfor %}
 </div>
 {% endif %}
 
-<section class="panel slider" data-slider data-reveal>
+<section class="panel slider" data-slider data-reveal data-tour="upcoming">
   <div class="panel-head"><div><h3>Upcoming and pending</h3><p>Your next sessions, in date order.</p></div>
     {% if upcoming|length > 1 %}<div class="slider-nav"><button type="button" data-prev aria-label="Previous"><svg class="i"><use href="#i-left"/></svg></button><button type="button" data-next aria-label="Next"><svg class="i"><use href="#i-right"/></svg></button></div>{% endif %}</div>
   {% if upcoming %}<div class="slider-track">{% for b in upcoming %}{% include 'partials/session_card.html' %}{% endfor %}</div>
@@ -30,7 +30,7 @@
 </section>
 
 <div class="grid-2">
-  <section class="panel" data-reveal>
+  <section class="panel" data-reveal data-tour="progress-card">
     <div class="panel-head"><div><h3>Your progress</h3><p>Understanding before and after each logged session, out of 10.</p></div>
       <div class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></div></div>
     {% for l in recent_logs %}
@@ -39,7 +39,7 @@
     {% empty %}<div class="empty"><h3>No progress logged yet</h3><p>After a completed session, your tutor records how your understanding changed.</p></div>{% endfor %}
     {% if recent_logs %}<p class="panel-foot"><a class="link" href="{% url 'progress' %}">Open the full progress report</a></p>{% endif %}
   </section>
-  <section class="panel" data-reveal>
+  <section class="panel" data-reveal data-tour="checklist">
     <div class="panel-head"><div><h3>Profile checklist</h3><p>{{ user.progress }}% complete</p></div></div>
     <div class="meter" style="--v:{{ user.progress }}%"><i></i></div>
     <div class="checklist">{% for label, done, url in user.checklist %}<a class="{% if done %}done{% endif %}" href="{% url url %}"><span class="tick">{% if done %}<svg class="i"><use href="#i-check"/></svg>{% endif %}</span>{{ label }}</a>{% endfor %}</div>
@@ -47,7 +47,7 @@
 </div>
 
 {% if top_tutors %}
-<section class="panel slider" data-slider data-reveal>
+<section class="panel slider" data-slider data-reveal data-tour="top-tutors">
   <div class="panel-head"><div><h3>Top-rated tutors</h3><p>Ranked by ratings from students who had a session.</p></div>
     <div class="slider-nav"><button type="button" data-prev aria-label="Previous tutors"><svg class="i"><use href="#i-left"/></svg></button><button type="button" data-next aria-label="Next tutors"><svg class="i"><use href="#i-right"/></svg></button></div></div>
   <div class="slider-track">{% for t in top_tutors %}{% include 'partials/tutor_card.html' with compact=True %}{% endfor %}</div>

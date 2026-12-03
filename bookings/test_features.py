@@ -228,3 +228,14 @@ class AvailabilityBookingTests(FeatureBase):
         self.assertContains(self.client.post(url, dict(data, start_time="15:30")), "outside the tutor’s weekly availability")
         self.assertRedirects(self.client.post(url, dict(data, start_time="14:00")), reverse("booking_list"))
         self.assertEqual(Booking.objects.count(), 1)
+
+
+class TopRatedTutorTests(FeatureBase):
+    def test_unrated_tutors_are_listed_last(self):
+        newcomer = User.objects.create_user("abi", "abi@cit.edu", PW, role="tutor", first_name="Abigail", last_name="Larawan")
+        self.math.tutors.add(newcomer)
+        Review.objects.create(booking=self.make(tutor=self.tutor2), rating=5)
+        Review.objects.create(booking=self.make(), rating=3)
+        self.login("maria")
+        names = [t.username for t in self.client.get(reverse("student_dashboard")).context["top_tutors"]]
+        self.assertEqual(names, ["ana", "carlo", "abi"])

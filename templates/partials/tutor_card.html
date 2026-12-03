@@ -1,10 +1,10 @@
-<article class="tcard" data-tilt="5"{% if reveal %} data-reveal style="--d:{{ forloop.counter0|default:0 }}"{% endif %}>
+<article class="tcard{% if compact %} compact{% endif %}"{% if reveal %} data-reveal style="--d:{{ forloop.counter0|default:0 }}"{% endif %}>
   <div class="top">{% include 'partials/avatar.html' with u=t size='sm' %}
     <div><h3><a href="{% url 'tutor_detail' t.pk %}">{{ t.full_name }}</a></h3>
       {% include 'partials/stars.html' with value=t.avg_rating count=t.review_count %}<div class="meta">{{ t.sessions_done }} session{{ t.sessions_done|pluralize }} completed</div></div></div>
-  <div class="chips">{% for s in t.teaches.all|slice:":4" %}<span class="pill soft">{{ s.name }}</span>{% empty %}<span class="meta">No subjects listed yet</span>{% endfor %}</div>
-  {% if not compact %}{% if t.bio %}<p class="bio">{{ t.bio|truncatechars:120 }}</p>{% endif %}
-  <div class="days" aria-label="Days available">{% for value, label in days %}<span class="{% for s in t.slots.all %}{% if s.day_of_week == value %}on{% endif %}{% endfor %}" title="{{ label }}">{{ label|slice:":2" }}</span>{% endfor %}</div>{% endif %}
+  <div class="chips">{% for s in t.teaches.all|slice:":3" %}<span class="pill soft">{{ s.name }}</span>{% empty %}<span class="meta">No subjects listed yet</span>{% endfor %}{% with n=t.teaches.all|length %}{% if n > 3 %}<span class="pill soft">+{{ n|add:"-3" }}</span>{% endif %}{% endwith %}</div>
+  {% if not compact %}<p class="bio">{{ t.bio|default:"No bio yet." }}</p>{% else %}<span></span>{% endif %}
+  <div class="days" aria-label="Days available">{% for value, label in days %}{% if value in t.day_set %}<span class="on" data-tip="{{ label }}" role="img" aria-label="{{ label }}: available">{{ label|slice:":2" }}</span>{% else %}<span data-tip="{{ label }}" role="img" aria-label="{{ label }}: not available">{{ label|slice:":2" }}</span>{% endif %}{% endfor %}</div>
   <div class="foot">
     <div class="price">{% if t.hourly_rate %}₱{{ t.hourly_rate|floatformat:0 }}<small>/hour</small>{% else %}<small>Rate not set</small>{% endif %}</div>
     {% if t.teaches.all %}<a class="btn sm" href="{% url 'booking_create' t.pk %}{% if subject_id %}?subject={{ subject_id }}{% endif %}">Book a session</a>{% endif %}

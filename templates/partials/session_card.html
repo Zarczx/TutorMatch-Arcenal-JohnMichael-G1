@@ -1,6 +1,6 @@
 <article class="session-card">
   <div class="when"><div class="datebox"><small>{{ b.date|date:"M" }}</small><b>{{ b.date|date:"j" }}</b></div>
     <div><h4>{{ b.subject.name }}</h4><p>{{ b.date|date:"l" }}, {{ b.start_time|time:"g:i A" }}</p></div></div>
-  <p>{% if is_tutor %}With {{ b.student.full_name }}{% else %}With {{ b.tutor.full_name }}{% endif %}, {{ b.get_duration_display }}</p>
+  {% if is_tutor %}<p class="people">{% include 'partials/avatar.html' with u=b.student size='xxs' %}{{ b.student.full_name }}, {{ b.get_duration_display }}</p>{% else %}<p class="people">{% include 'partials/avatar.html' with u=b.tutor size='xxs' %}{{ b.tutor.full_name }}, {{ b.get_duration_display }}</p>{% endif %}
   <span class="pill st-{{ b.status }}">{{ b.get_status_display }}</span>
 </article>

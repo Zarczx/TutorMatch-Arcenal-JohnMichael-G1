@@ -270,3 +270,20 @@ class PhoneNavigationTests(FeatureBase):
         r = self.client.get(reverse("tutor_dashboard"))
         self.assertContains(r, "<span>Hours</span>", html=False)
         self.assertContains(r, reverse("tutor_detail", args=[self.tutor.pk]))
+
+
+class WengVoiceTests(FeatureBase):
+    def test_every_tour_line_has_a_recorded_clip(self):
+        import importlib.util
+        from django.conf import settings
+        spec = importlib.util.spec_from_file_location("weng_voice", settings.BASE_DIR / "scripts" / "weng_voice.py")
+        weng_voice = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(weng_voice)
+        lines = weng_voice.lines()
+        self.assertGreater(len(lines), 50)
+        missing = [text for clip, text in lines if not (weng_voice.AUDIO / f"{clip}.mp3").exists()]
+        self.assertEqual(missing, [], "Record these lines again: python scripts/weng_voice.py")
+
+    def test_pages_tell_weng_where_the_clips_are(self):
+        r = self.client.get(reverse("landing"))
+        self.assertContains(r, 'data-voice="/static/audio/weng/"')

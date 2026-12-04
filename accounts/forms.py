@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import User
+from .models import MAX_HOURLY_RATE, User
 
 
 class RegisterForm(UserCreationForm):
@@ -49,6 +49,9 @@ class ProfileForm(forms.ModelForm):
         self.fields["last_name"].required = True
         if self.instance.role != User.Role.TUTOR:
             del self.fields["hourly_rate"]
+        else:
+            self.fields["hourly_rate"].widget.attrs.update({"min": 0, "max": int(MAX_HOURLY_RATE), "step": 10})
+            self.fields["hourly_rate"].help_text = f"Up to ₱{MAX_HOURLY_RATE:,.0f} per hour."
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -60,6 +63,8 @@ class ProfileForm(forms.ModelForm):
         rate = self.cleaned_data.get("hourly_rate")
         if rate is not None and rate < 0:
             raise forms.ValidationError("The rate can’t be negative.")
+        if rate is not None and rate > MAX_HOURLY_RATE:
+            raise forms.ValidationError(f"The rate can’t be more than ₱{MAX_HOURLY_RATE:,.0f} per hour.")
         return rate
 
     def clean_photo(self):

@@ -112,7 +112,7 @@ class VerificationFlowTests(TestCase):
         self.client.login(username="maria", password=PW)
         day = timezone.localdate() + timedelta(days=3)
         r = self.client.post(reverse("booking_create", args=[tutor.pk]),
-                             {"subject": math.pk, "date": day, "start_time": "10:00", "duration": 60})
+                             {"subject": math.pk, "date": day, "start_time": "10:00", "duration": 60, "accept_policy": "on"})
         self.assertRedirects(r, reverse("verify_email"), fetch_redirect_response=False)
         self.assertFalse(Booking.objects.exists())
 

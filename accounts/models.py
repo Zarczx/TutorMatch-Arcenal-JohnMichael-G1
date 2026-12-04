@@ -45,6 +45,10 @@ class User(AbstractUser):
     verify_window_start = models.DateTimeField(null=True, blank=True, editable=False)
     verify_window_count = models.PositiveSmallIntegerField(default=0, editable=False)
 
+    # Set automatically when strikes reach the threshold (or by staff); cleared by staff after review.
+    flagged_at = models.DateTimeField(null=True, blank=True)
+    flag_reason = models.CharField(max_length=255, blank=True)
+
     @property
     def is_exempt(self):
         """Staff accounts skip the domain rule and the verification step."""

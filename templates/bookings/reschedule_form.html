@@ -1,0 +1,20 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Propose a new time · TutorMatch{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'booking_detail' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the session</a>
+<div class="page-head"><div><h1>Propose a new time</h1>
+<p class="sub">{{ b.subject.name }}, now {{ b.date|date:"D, M j" }} at {{ b.start_time|time:"g:i A" }} ({{ b.get_duration_display }})</p></div></div>
+<div class="grid-2">
+<form method="post" class="panel" novalidate data-reveal>{% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="msg err" role="alert">{{ e }}</div>{% endfor %}
+  <div class="row"><div>{% include 'partials/field.html' with f=form.date %}</div><div>{% include 'partials/field.html' with f=form.start_time %}</div></div>
+  <div class="btn-row"><button class="btn" type="submit">Send new time</button><a class="btn secondary" href="{% url 'booking_detail' b.pk %}">Cancel</a></div>
+</form>
+<aside class="panel" data-reveal>
+  <h3>How it works</h3>
+  <ol class="steps-list"><li>{% if user.pk == b.student_id %}{{ b.tutor.first_name }}{% else %}{{ b.student.first_name }}{% endif %} gets your proposal and can accept or decline it.</li>
+    <li>Until then, the session stays at the current time.</li>
+    <li>Moves follow the cancellation policy: {{ window_note|lower }}</li></ol>
+</aside>
+</div>
+{% endblock %}

@@ -26,6 +26,7 @@
 .weng-menu-head b{display:block;font-size:var(--fs-16);font-weight:600}
 .weng-menu-head small{color:var(--muted);font-size:var(--fs-14)}
 .weng-view[hidden]{display:none}
+.weng-opt[hidden]{display:none}
 .weng-opt{display:flex;gap:var(--s-3);align-items:flex-start;width:100%;text-align:left;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:var(--r-card);padding:var(--s-3);margin-top:var(--s-2);cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
 .weng-opt:hover{border-color:var(--teal)}
 .weng-opt .i{color:var(--teal);margin-top:2px}
@@ -36,15 +37,6 @@
 .weng-link:hover{color:var(--text);background:var(--surface-2)}
 .weng-back{display:inline-flex;align-items:center;gap:var(--s-1);border:0;background:none;color:var(--muted);font:500 var(--fs-14) var(--font-body);cursor:pointer;padding:0;margin-bottom:var(--s-3)}
 .weng-back .i{width:16px;height:16px}
-.weng-chips{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-3)}
-.weng-chips button{border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;height:32px;padding:0 var(--s-3);font:500 var(--fs-12) var(--font-body);cursor:pointer}
-.weng-chips button:hover{border-color:var(--teal);color:var(--teal)}
-.weng-answer{margin-top:var(--s-3)}
-.weng-answer:empty{display:none}
-.weng-answer .qa{background:var(--bg);border:1px solid var(--border);border-radius:var(--r-card);padding:var(--s-4);font-size:var(--fs-14)}
-.weng-answer .qa b{display:block;margin-bottom:var(--s-1);font-weight:600}
-.weng-answer .qa .btn-row{margin-top:var(--s-3)}
-.weng-answer .none{color:var(--muted);font-size:var(--fs-14)}
 
 /* ---------- Tour ---------- */
 .tour{position:fixed;inset:0;z-index:150}
@@ -73,3 +65,18 @@
 .weng-pref img{width:56px;height:56px;border-radius:50%;background:#AEE1D1;flex-shrink:0}
 .weng-pref>div{flex:1}
 @media (max-width:560px){.weng-pref{flex-wrap:wrap}.weng-pref>div{flex:1 1 calc(100% - 72px)}.weng-pref>.btn{width:100%}}
+/* Common questions: grouped, tap a question to open its answer */
+.faq-title{font:700 var(--fs-16,16px) var(--font-head);margin:0 0 var(--s-1)}
+.faq-group{margin-top:var(--s-4)}
+.faq-group h3{font:600 var(--fs-12) var(--font-body);color:var(--muted);margin:0 0 var(--s-2)}
+.faq details{border:1px solid var(--border);border-radius:var(--r-input);background:var(--bg);margin-top:var(--s-2);overflow:hidden}
+.faq details[open]{border-color:var(--teal)}
+.faq summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:44px;padding:var(--s-2) var(--s-3);font:600 var(--fs-14) var(--font-body);cursor:pointer}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.faq details[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.faq summary:hover{color:var(--teal)}
+.faq summary:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.faq-a{padding:0 var(--s-3) var(--s-3);font-size:var(--fs-14);color:var(--text)}
+.faq-a p{margin:0;color:var(--muted);line-height:1.5}
+.faq-a .btn-row{margin-top:var(--s-3)}

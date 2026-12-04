@@ -165,7 +165,12 @@ body.landing{overflow-x:clip}
   .lnav{grid-template-columns:1fr auto}
   .lnav-links{display:none}
   .hero-grid{grid-template-columns:1fr;gap:var(--s-8)}
-  .stage{height:440px;max-width:520px;width:100%;margin:0 auto}
+  /* Below 980px the cards stop floating around the owl and sit in a tidy grid under it */
+  .stage{height:auto;min-height:0;max-width:520px;width:100%;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);align-items:stretch}
+  .owl-wrap{position:relative;inset:auto;grid-column:1/-1;padding-bottom:var(--s-4)}
+  .owl{width:min(240px,56%)}
+  .hcard{position:static;width:auto;animation:none;box-shadow:var(--shadow-2)}
+  .c-confirm{grid-column:1/-1;order:3}
   .ps-grid{grid-template-columns:1fr}
   .deck-dots{display:none}
 }
@@ -175,9 +180,9 @@ body.landing{overflow-x:clip}
   .lnav-login,.lnav-cta>.btn{display:none}
   .lnav-menu{display:inline-grid}
   .hero .slide-in{padding-top:calc(64px + var(--s-8))}
-  .stage{height:380px;min-height:0}
-  .c-tutor,.c-progress{display:none}.c-confirm{left:50%;bottom:0;translate:-50% 0;width:260px;animation:none}
-  .owl{width:min(240px,70%)}.owl-wrap{bottom:56px}
+  .stage{grid-template-columns:1fr;max-width:340px}
+  .c-tutor,.c-progress{display:none}
+  .owl{width:min(200px,60%)}
   .steps{grid-template-columns:1fr}
   .slide:not(.hero) .slide-in{padding:var(--s-16) var(--s-4)}
   .join-grid{grid-template-columns:1fr}

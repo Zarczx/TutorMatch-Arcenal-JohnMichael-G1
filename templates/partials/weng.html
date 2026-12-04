@@ -13,8 +13,8 @@
     </div>
     <div class="weng-view" data-view="home">
       <button type="button" class="weng-opt" data-weng-action="page"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span><b>Show me around this page</b><small>A short guided tour of what’s here</small></span></button>
-      <button type="button" class="weng-opt" data-weng-action="full"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span><b>Full tour</b><small data-full-desc>Every page, one after another</small></span></button>
-      <button type="button" class="weng-opt" data-weng-action="ask"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span><b>Ask Weng a question</b><small>Booking, payments, progress and more</small></span></button>
+      {% if user.is_authenticated %}<button type="button" class="weng-opt" data-weng-action="full"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span><b>Full tour</b><small data-full-desc>Every page, one after another</small></span></button>{% endif %}
+      <button type="button" class="weng-opt" data-weng-action="ask"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span><b>Common questions</b><small>Booking, rates, accounts and more</small></span></button>
       <div class="weng-foot">
         <button type="button" class="weng-link" data-weng-action="sound" aria-pressed="true"><span data-sound-label>Sound on</span></button>
         <button type="button" class="weng-link" data-weng-action="hide">Hide Weng</button>
@@ -22,10 +22,8 @@
     </div>
     <div class="weng-view" data-view="ask" hidden>
       <button type="button" class="weng-back" data-weng-action="home"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back</button>
-      <label class="sr-only" for="weng-q">Your question</label>
-      <div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="weng-q" type="search" placeholder="e.g. how do I cancel?" autocomplete="off" data-weng-q></div>
-      <div class="weng-chips" data-weng-chips></div>
-      <div class="weng-answer" data-weng-answer aria-live="polite"></div>
+      <h2 class="faq-title">Common questions</h2>
+      <div class="faq" data-weng-faq></div>
     </div>
   </div>
 

@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "core",
     "accounts",
     "directory",
     "bookings",
@@ -117,8 +118,15 @@ MEDIA_ROOT = BASE_DIR / "media"
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "").strip()
 SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "avatars").strip()
+# Private uploads (report screenshots, proof of grades, chat images) never get a public URL: a private
+# Supabase bucket in production, a folder outside MEDIA_ROOT locally. See tutormatch/files.py.
+SUPABASE_PRIVATE_BUCKET = os.getenv("SUPABASE_PRIVATE_BUCKET", "private-uploads").strip()
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+STORAGES["private"] = {"BACKEND": "django.core.files.storage.FileSystemStorage",
+                       "OPTIONS": {"location": PRIVATE_MEDIA_ROOT, "base_url": "/private-not-served/"}}
 if SUPABASE_URL and SUPABASE_SERVICE_KEY and not TESTING:
     STORAGES["default"] = {"BACKEND": "tutormatch.storage.SupabaseStorage"}
+    STORAGES["private"] = {"BACKEND": "tutormatch.storage.PrivateSupabaseStorage"}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"

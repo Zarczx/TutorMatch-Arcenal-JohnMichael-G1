@@ -1,0 +1,24 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Report a problem · TutorMatch{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'booking_detail' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the session</a>
+<div class="page-head"><div><h1>Report a problem</h1>
+<p class="sub">{{ b.subject.name }} with {{ other.full_name }}, {{ b.date|date:"D, M j" }} at {{ b.start_time|time:"g:i A" }}. Only the TutorMatch team sees your report.</p></div></div>
+<div class="grid-2">
+<form method="post" enctype="multipart/form-data" class="panel" novalidate data-reveal>{% csrf_token %}
+  <fieldset class="plain reason-list{% if form.reason.errors %} has-error{% endif %}"><legend>{{ form.reason.label }}</legend>
+    {% for radio in form.reason %}<label class="check-row">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+    {% for e in form.reason.errors %}<p class="fe">{{ e }}</p>{% endfor %}</fieldset>
+  {% include 'partials/field.html' with f=form.description %}
+  {% include 'partials/field.html' with f=form.screenshot %}
+  <p class="help">JPG, PNG or WebP up to 5 MB. It’s stored privately.</p>
+  <div class="btn-row"><button class="btn" type="submit">Send report</button><a class="btn secondary" href="{% url 'booking_detail' b.pk %}">Cancel</a></div>
+</form>
+<aside class="panel" data-reveal>
+  <h3>What happens next</h3>
+  <ol class="steps-list"><li>You get updates in Notifications: Received, Under review, Resolved.</li>
+    <li>If you report a no-show, {{ other.first_name|default:other.username }} has 48 hours to confirm or dispute it. Without a reply, it goes to staff as it is.</li>
+    <li>Confirmed no-shows and late cancellations count on a user’s record, and repeated ones are reviewed by staff.</li></ol>
+</aside>
+</div>
+{% endblock %}

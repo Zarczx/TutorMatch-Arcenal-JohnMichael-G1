@@ -11,8 +11,10 @@
   <div class="row"><div>{% include 'partials/field.html' with f=form.date %}</div><div>{% include 'partials/field.html' with f=form.start_time %}</div></div>
   {% include 'partials/field.html' with f=form.duration %}
   {% include 'partials/field.html' with f=form.notes %}
+  {% if form.accept_policy %}<div class="field{% if form.accept_policy.errors %} has-error{% endif %}"><label class="check policy-check">{{ form.accept_policy }} {{ form.accept_policy.label }}</label>{% for e in form.accept_policy.errors %}<p class="fe">{{ e }}</p>{% endfor %}</div>{% endif %}
   <div class="btn-row"><button class="btn sm" type="submit">{% if booking %}Save changes{% else %}Send request{% endif %}</button>
   <a class="btn sm secondary" href="{% if booking %}{% url 'booking_list' %}{% else %}{% url 'tutor_list' %}{% endif %}">Cancel</a></div>
+  <p class="help policy-line">{{ policy_line }}</p>
 </form>
 <aside class="panel" data-reveal>
   <h3>When {{ tutor.first_name|default:tutor.username }} is free</h3>

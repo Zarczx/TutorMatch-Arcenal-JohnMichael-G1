@@ -152,7 +152,7 @@ class NotificationTests(FeatureBase):
         self.login("maria")
         day = timezone.localdate() + timedelta(days=3)
         self.client.post(reverse("booking_create", args=[self.tutor.pk]),
-                         dict(subject=self.math.pk, date=day.isoformat(), start_time="10:00", duration=60))
+                         dict(subject=self.math.pk, date=day.isoformat(), start_time="10:00", duration=60, accept_policy="on"))
         self.assertTrue(Notification.objects.filter(user=self.tutor, title="New session request", is_read=False).exists())
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["carlo@cit.edu"])
@@ -238,7 +238,7 @@ class AvailabilityBookingTests(FeatureBase):
         AvailabilitySlot.objects.create(tutor=self.tutor, day_of_week=day.isoweekday(), start_time=time(13), end_time=time(16))
         self.login("maria")
         url = reverse("booking_create", args=[self.tutor.pk])
-        data = dict(subject=self.math.pk, date=day.isoformat(), duration=60)
+        data = dict(subject=self.math.pk, date=day.isoformat(), duration=60, accept_policy="on")
         self.assertContains(self.client.post(url, dict(data, start_time="10:00")), "outside the tutor’s weekly availability")
         self.assertContains(self.client.post(url, dict(data, start_time="15:30")), "outside the tutor’s weekly availability")
         self.assertRedirects(self.client.post(url, dict(data, start_time="14:00")), reverse("booking_list"))

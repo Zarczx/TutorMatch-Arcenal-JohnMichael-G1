@@ -126,6 +126,15 @@ class VerificationFlowTests(TestCase):
         self.assertEqual(self.client.get(reverse("booking_create", args=[tutor.pk])).status_code, 404)
 
     @override_settings(REQUIRE_EMAIL_VERIFICATION=False)
+    def test_switch_off_shows_unconfirmed_approved_tutors(self):
+        tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", tutor_status="approved", first_name="Zed")
+        Subject.objects.create(name="Math").tutors.add(tutor)
+        User.objects.create_user("maria", "maria@cit.edu", PW, role="student")
+        self.client.login(username="maria", password=PW)
+        self.assertContains(self.client.get(reverse("tutor_list")), "Zed")
+        self.assertEqual(self.client.get(reverse("booking_create", args=[tutor.pk])).status_code, 200)
+
+    @override_settings(REQUIRE_EMAIL_VERIFICATION=False)
     def test_switch_off(self):
         self.register()
         self.assertEqual(self.client.get(reverse("dashboard")).status_code, 302)

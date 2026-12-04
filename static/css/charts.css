@@ -82,6 +82,9 @@
 .chart-empty .over p{color:var(--muted)}
 .chart-empty .over .btn{margin-top:var(--s-4)}
 @media (max-width:560px){
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:calc(-1*var(--s-4));margin-right:calc(-1*var(--s-4));padding:0 var(--s-4) 2px}
+  .chips::-webkit-scrollbar{display:none}
+  .chips button{flex-shrink:0}
   .db-axis,.db-row,.db.compact .db-axis,.db.compact .db-row{grid-template-columns:1fr 44px;gap:2px var(--s-3)}
   .db-axis>span:first-child{display:none}
   .db-row,.db.compact .db-row{grid-template-areas:"name gain" "track gain";min-height:0;padding:var(--s-2) 0}

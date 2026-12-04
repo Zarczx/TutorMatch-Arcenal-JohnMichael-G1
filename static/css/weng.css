@@ -66,9 +66,10 @@
 @media (max-width:640px){
   .weng-btn{width:56px;height:56px}.weng-btn img{width:44px;height:44px}
   .tour-bubble{left:16px!important;right:16px;width:auto;bottom:16px;top:auto!important}
+  .in-app .tour-bubble{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){.weng *,.tour *{animation:none!important;transition:none!important}}
 .weng-pref{display:flex;align-items:center;gap:var(--s-4);max-width:880px;margin-top:var(--s-6)}
 .weng-pref img{width:56px;height:56px;border-radius:50%;background:#AEE1D1;flex-shrink:0}
 .weng-pref>div{flex:1}
-@media (max-width:560px){.weng-pref{flex-wrap:wrap}}
+@media (max-width:560px){.weng-pref{flex-wrap:wrap}.weng-pref>div{flex:1 1 calc(100% - 72px)}.weng-pref>.btn{width:100%}}

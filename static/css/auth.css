@@ -47,5 +47,6 @@
   .ostage{width:clamp(140px,36vw,200px)}
   .formside{padding:var(--s-6) var(--s-4) var(--s-12);place-items:start center}
   .box{padding:var(--s-6) var(--s-4)}
+  .box form .row{grid-template-columns:1fr;gap:0}
 }
 @media (max-width:420px){.roles{grid-template-columns:1fr 1fr}.roles label span{display:none}}

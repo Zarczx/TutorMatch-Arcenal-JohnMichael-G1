@@ -27,8 +27,38 @@
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="lo" type="submit"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Log out</button></form>
     </div>
   </nav>
+  <header class="mbar" data-mbar>
+    <a class="logo" href="{% url 'dashboard' %}" aria-label="TutorMatch, dashboard"><img src="{% static 'img/head-96.webp' %}" alt="" width="32" height="32"><span>TutorMatch</span></a>
+    <div class="mbar-actions">
+      <a class="icon-btn mbar-bell{% if page == 'notifications' %} on{% endif %}" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}" data-tour="m-notifications"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
+      <div class="mmenu" data-mmenu>
+        <button type="button" class="mmenu-btn" aria-expanded="false" aria-controls="mmenu-list" aria-label="Account menu" data-mmenu-btn>{% include 'partials/avatar.html' with u=user size='xs' %}</button>
+        <div class="mmenu-list" id="mmenu-list" hidden data-mmenu-list>
+          <div class="mmenu-who"><b>{{ user.full_name }}</b><span>{{ user.get_role_display }}</span></div>
+          <a href="{% url 'profile' %}"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>My profile</a>
+          {% if user.role == 'tutor' %}<a href="{% url 'tutor_detail' user.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Public profile</a>{% endif %}
+          <a href="{% url 'notifications' %}"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Notifications{% if unread_count %}<span class="badge">{{ unread_count }}</span>{% endif %}</a>
+          <div class="mmenu-theme"><span>Theme</span>{% include 'partials/theme_toggle.html' %}</div>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Log out</button></form>
+        </div>
+      </div>
+    </div>
+  </header>
   <main class="main" id="main" tabindex="-1"><div class="page">{% block content %}{% endblock %}</div></main>
 </div>
+<nav class="tabbar" aria-label="Main">
+  <a class="tab{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} on{% endif %}" href="{% url 'dashboard' %}"{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} aria-current="page"{% endif %} data-tour="nav-dashboard"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+  {% if user.role == 'tutor' %}
+  <a class="tab{% if page == 'booking_list' or page == 'session_log' %} on{% endif %}" href="{% url 'booking_list' %}"{% if page == 'booking_list' or page == 'session_log' %} aria-current="page"{% endif %} data-tour="nav-bookings"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Requests</span></a>
+  <a class="tab{% if page == 'availability' %} on{% endif %}" href="{% url 'availability' %}"{% if page == 'availability' %} aria-current="page"{% endif %} data-tour="nav-availability"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>Hours</span></a>
+  <a class="tab{% if page == 'my_subjects' %} on{% endif %}" href="{% url 'my_subjects' %}"{% if page == 'my_subjects' %} aria-current="page"{% endif %} data-tour="nav-subjects"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span>Subjects</span></a>
+  {% else %}
+  <a class="tab{% if page == 'tutor_list' or page == 'tutor_detail' or page == 'booking_create' %} on{% endif %}" href="{% url 'tutor_list' %}"{% if page == 'tutor_list' or page == 'tutor_detail' or page == 'booking_create' %} aria-current="page"{% endif %} data-tour="nav-tutors"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Tutors</span></a>
+  <a class="tab{% if page == 'booking_list' or page == 'booking_update' or page == 'review_create' %} on{% endif %}" href="{% url 'booking_list' %}"{% if page == 'booking_list' or page == 'booking_update' or page == 'review_create' %} aria-current="page"{% endif %} data-tour="nav-bookings"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg><span>Bookings</span></a>
+  <a class="tab{% if page == 'progress' %} on{% endif %}" href="{% url 'progress' %}"{% if page == 'progress' %} aria-current="page"{% endif %} data-tour="nav-progress"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg><span>Progress</span></a>
+  {% endif %}
+  <a class="tab{% if page == 'profile' or page == 'profile_edit' %} on{% endif %}" href="{% url 'profile' %}"{% if page == 'profile' or page == 'profile_edit' %} aria-current="page"{% endif %} data-tour="nav-profile"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg><span>Profile</span></a>
+</nav>
 {% endwith %}
 {% endblock %}
 {% block weng %}{% include 'partials/weng.html' %}{% endblock %}

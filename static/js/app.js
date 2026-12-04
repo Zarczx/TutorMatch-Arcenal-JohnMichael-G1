@@ -153,6 +153,22 @@
     }
   }
 
+  /* ---------- Phone account menu in the top bar ---------- */
+  const mm = document.querySelector('[data-mmenu]');
+  if (mm) {
+    const btn = mm.querySelector('[data-mmenu-btn]');
+    const menuList = mm.querySelector('[data-mmenu-list]');
+    const setOpen = (open, focusBtn) => {
+      menuList.hidden = !open;
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) menuList.querySelector('a, button')?.focus();
+      else if (focusBtn) btn.focus();
+    };
+    btn.addEventListener('click', () => setOpen(menuList.hidden));
+    document.addEventListener('click', e => { if (!menuList.hidden && !mm.contains(e.target)) setOpen(false); });
+    mm.addEventListener('keydown', e => { if (e.key === 'Escape' && !menuList.hidden) { e.stopPropagation(); setOpen(false, true); } });
+  }
+
   /* ---------- Tile backgrounds pause when off-screen or when the tab is hidden ---------- */
   const tiles = [...document.querySelectorAll('[data-tiles]')];
   if (tiles.length) {

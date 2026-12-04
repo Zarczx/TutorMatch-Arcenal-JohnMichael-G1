@@ -254,3 +254,19 @@ class TopRatedTutorTests(FeatureBase):
         self.login("maria")
         names = [t.username for t in self.client.get(reverse("student_dashboard")).context["top_tutors"]]
         self.assertEqual(names, ["ana", "carlo", "abi"])
+
+
+class PhoneNavigationTests(FeatureBase):
+    def test_student_gets_bottom_tabs_and_account_menu(self):
+        self.login("maria")
+        r = self.client.get(reverse("student_dashboard"))
+        self.assertContains(r, 'class="tabbar"')
+        self.assertContains(r, "<span>Progress</span>", html=False)
+        self.assertContains(r, "data-mmenu-btn")
+        self.assertNotContains(r, "<span>Hours</span>", html=False)
+
+    def test_tutor_tabs_show_hours_and_public_profile_in_menu(self):
+        self.login("carlo")
+        r = self.client.get(reverse("tutor_dashboard"))
+        self.assertContains(r, "<span>Hours</span>", html=False)
+        self.assertContains(r, reverse("tutor_detail", args=[self.tutor.pk]))

@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
-from accounts.models import User
+from accounts.models import User, bookable_tutors
 from bookings.models import Booking, Review
 from bookings.reports import rating_breakdown
 
@@ -42,7 +42,7 @@ def tutor_list(request):
     except InvalidOperation:
         max_rate = None
 
-    tutors = User.objects.filter(role="tutor", is_active=True)
+    tutors = bookable_tutors()
     if subject_id.isdigit():
         tutors = tutors.filter(teaches__pk=int(subject_id))
     if q:
@@ -78,7 +78,9 @@ def tutor_list(request):
 @login_required
 def tutor_detail(request, pk):
     """A tutor's public profile: subjects, availability, ratings and reviews."""
-    tutor = get_object_or_404(with_stats(User.objects.filter(role="tutor", is_active=True)), pk=pk)
+    # Students see only tutors who can take bookings; a tutor can always preview their own page.
+    visible = bookable_tutors() | User.objects.filter(pk=request.user.pk, role="tutor")
+    tutor = get_object_or_404(with_stats(User.objects.filter(pk__in=visible.values("pk"))), pk=pk)
     reviews = Review.objects.filter(booking__tutor=tutor).select_related("booking__student", "booking__subject")
     return render(request, "directory/tutor_detail.html", {
         "tutor": tutor, "reviews": reviews[:20], "breakdown": rating_breakdown(tutor),

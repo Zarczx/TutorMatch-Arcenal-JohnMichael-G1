@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth import logout
+from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.db.models import F
@@ -11,8 +11,9 @@ from directory.models import AvailabilitySlot
 from directory.views import with_stats
 
 from .decorators import role_required
-from .forms import LoginForm, ProfileForm, RegisterForm
-from .models import User
+from . import verification
+from .forms import ChangeEmailForm, LoginForm, ProfileForm, RegisterForm
+from .models import User, bookable_tutors
 
 
 def register(request):
@@ -23,9 +24,13 @@ def register(request):
     form = RegisterForm(request.POST or None, initial=initial)
     if request.method == "POST":
         if form.is_valid():
-            form.save()  # password is hashed by Django's auth system
-            messages.success(request, "Account created. You can now log in.")
-            return redirect("login")
+            user = form.save()  # password is hashed by Django's auth system
+            login(request, user, backend="accounts.backends.EmailOrUsernameBackend")
+            if user.needs_verification:
+                verification.send_verification(request, user)
+                return redirect("verify_email")
+            messages.success(request, "Account created. Welcome to TutorMatch!")
+            return redirect("dashboard")
         messages.error(request, "Please fix the highlighted fields.")
     return render(request, "accounts/register.html", {"form": form})
 
@@ -67,7 +72,7 @@ def student_dashboard(request):
     ctx = summary(request.user)
     ctx.update(student_progress(request.user))
     ctx["days"] = AvailabilitySlot.Day.choices
-    ctx["top_tutors"] = (with_stats(User.objects.filter(role="tutor", is_active=True, teaches__isnull=False).distinct())
+    ctx["top_tutors"] = (with_stats(bookable_tutors().filter(teaches__isnull=False).distinct())
                          .prefetch_related("teaches", "slots")
                          .order_by(F("avg_rating").desc(nulls_last=True), "-review_count", "-sessions_done", "first_name")[:8])
     return render(request, "accounts/dashboard_student.html", ctx)
@@ -94,8 +99,84 @@ def profile_edit(request):
     form = ProfileForm(request.POST or None, request.FILES or None, instance=user)
     if request.method == "POST":
         if form.is_valid():
-            form.save()
-            messages.success(request, "Profile updated.")
+            user = form.save()
+            if form.email_change:
+                verification.send_verification(request, user)
+                messages.success(request, f"Profile updated. We sent a link to {form.email_change}. "
+                                          "Your email changes once you open it.")
+            else:
+                messages.success(request, "Profile updated.")
             return redirect("profile")
         messages.error(request, "Please fix the highlighted fields.")
     return render(request, "accounts/profile_edit.html", {"form": form})
+
+
+@login_required
+def verify_email(request):
+    """The only page an unconfirmed account sees: resend the link or fix the address."""
+    user = request.user
+    if not user.needs_verification and not user.pending_email:
+        return redirect("dashboard")
+    return render(request, "accounts/verify_email.html", {
+        "target": verification.target_email(user), "wait": verification.resend_wait(user),
+        "change_form": ChangeEmailForm(user=user), "is_change": user.email_verified and bool(user.pending_email),
+    })
+
+
+@login_required
+@require_POST
+def verify_resend(request):
+    user = request.user
+    wait = verification.resend_wait(user)
+    if not (user.needs_verification or user.pending_email):
+        return redirect("dashboard")
+    if wait:
+        minutes = (wait + 59) // 60
+        messages.error(request, f"Please wait {wait} seconds before asking again." if wait < 120
+                       else f"You’ve asked for several links. Try again in about {minutes} minutes.")
+    elif verification.send_verification(request, user):
+        messages.success(request, f"We sent a new link to {verification.target_email(user)}.")
+    else:
+        messages.error(request, "We couldn’t send the email just now. Try again in a minute.")
+    return redirect("verify_email")
+
+
+@login_required
+@require_POST
+def verify_change(request):
+    """Fix the address on an unconfirmed account, or cancel a pending change on a confirmed one."""
+    user = request.user
+    if user.email_verified and request.POST.get("cancel"):
+        user.pending_email, user.verify_nonce = "", ""
+        user.save(update_fields=["pending_email", "verify_nonce"])
+        messages.success(request, "Email change cancelled.")
+        return redirect("profile")
+    form = ChangeEmailForm(request.POST, user=user)
+    if not form.is_valid():
+        return render(request, "accounts/verify_email.html", {
+            "target": verification.target_email(user), "wait": verification.resend_wait(user),
+            "change_form": form, "show_change": True, "is_change": user.email_verified and bool(user.pending_email),
+        })
+    if verification.resend_wait(user):
+        messages.error(request, "Please wait a minute before sending another link.")
+        return redirect("verify_email")
+    if user.email_verified:
+        user.pending_email = form.cleaned_data["email"]
+    else:
+        user.email = form.cleaned_data["email"]
+    user.save(update_fields=["email", "pending_email"])
+    verification.send_verification(request, user)
+    messages.success(request, f"Address updated. We sent a link to {verification.target_email(user)}.")
+    return redirect("verify_email")
+
+
+def verify_confirm(request, token):
+    """Opened from the email. Works whether or not the person is logged in on this device."""
+    try:
+        user = verification.confirm(token)
+    except verification.LinkError as e:
+        return render(request, "accounts/verify_result.html", {"error": str(e)}, status=400)
+    messages.success(request, f"Email confirmed: {user.email}.")
+    if request.user.is_authenticated and request.user.pk == user.pk:
+        return redirect("dashboard")
+    return redirect("login")

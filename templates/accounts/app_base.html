@@ -18,6 +18,7 @@
     <a class="nav{% if page == 'booking_list' or page == 'booking_update' or page == 'booking_delete' or page == 'review_create' %} on{% endif %}" href="{% url 'booking_list' %}" data-tour="nav-bookings"{% if page == 'booking_list' or page == 'booking_update' or page == 'booking_delete' or page == 'review_create' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>My bookings</a>
     <a class="nav{% if page == 'progress' %} on{% endif %}" href="{% url 'progress' %}" data-tour="nav-progress"{% if page == 'progress' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>My progress</a>
     {% endif %}
+    <a class="nav{% if page == 'chat_inbox' or page == 'chat_thread' or page == 'chat_report' %} on{% endif %}" href="{% url 'chat_inbox' %}" data-chat-unread-url="{% url 'chat_unread' %}"{% if page == 'chat_inbox' or page == 'chat_thread' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Messages<span class="badge" data-chat-badge{% if not chat_unread %} hidden{% endif %}>{{ chat_unread|default:0 }}</span></a>
     {% if user.is_staff %}
     <div class="nav-group">Staff</div>
     <a class="nav{% if request.resolver_match.app_name == 'staff' %} on{% endif %}" href="{% url 'staff:overview' %}"{% if request.resolver_match.app_name == 'staff' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Staff dashboard{% if staff_waiting %}<span class="badge" aria-label="{{ staff_waiting }} waiting">{{ staff_waiting }}</span>{% endif %}</a>
@@ -35,6 +36,7 @@
   <header class="mbar" data-mbar>
     <a class="logo" href="{% url 'dashboard' %}" aria-label="TutorMatch, dashboard"><img src="{% static 'img/head-96.webp' %}" alt="" width="32" height="32"><span>TutorMatch</span></a>
     <div class="mbar-actions">
+      <a class="icon-btn mbar-bell{% if page == 'chat_inbox' or page == 'chat_thread' %} on{% endif %}" href="{% url 'chat_inbox' %}" aria-label="Messages"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span class="dot" data-chat-badge{% if not chat_unread %} hidden{% endif %}>{{ chat_unread|default:0 }}</span></a>
       <a class="icon-btn mbar-bell{% if page == 'notifications' %} on{% endif %}" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}" data-tour="m-notifications"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
       <div class="mmenu" data-mmenu>
         <button type="button" class="mmenu-btn" aria-expanded="false" aria-controls="mmenu-list" aria-label="Account menu" data-mmenu-btn>{% include 'partials/avatar.html' with u=user size='xs' %}</button>

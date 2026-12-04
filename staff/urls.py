@@ -11,6 +11,7 @@ urlpatterns = [
     path("settings/", views.site_settings, name="settings"),
     path("reports/", views.reports, name="reports"),
     path("reports/<int:pk>/", views.report_review, name="report"),
+    path("reports/<int:pk>/chat/", views.report_chat, name="report_chat"),
     path("users/", views.users, name="users"),
     path("users/<int:pk>/", views.user_detail, name="user"),
     path("bookings/", views.bookings, name="bookings"),

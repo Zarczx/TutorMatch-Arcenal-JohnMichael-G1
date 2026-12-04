@@ -278,3 +278,21 @@
     group.addEventListener('change', e => { if (out) out.textContent = `${e.target.value} of 5: ${words[e.target.value]}`; });
   });
 })();
+
+/* Messages badge: refresh the unread chat count every 30 seconds while the tab is visible.
+   The open conversation (chat.js) updates it on its own faster poll. */
+(() => {
+  const link = document.querySelector('[data-chat-unread-url]');
+  if (!link || document.querySelector('[data-chat]')) return;
+  const url = link.dataset.chatUnreadUrl;
+  const set = n => document.querySelectorAll('[data-chat-badge]').forEach(b => { b.textContent = n; b.hidden = !n; });
+  const tick = () => {
+    if (document.hidden) return;
+    fetch(url, { headers: { 'x-requested-with': 'fetch' }, credentials: 'same-origin' })
+      .then(r => (r.ok && (r.headers.get('content-type') || '').includes('json')) ? r.json() : null)
+      .then(d => { if (d) set(d.count); })
+      .catch(() => {});
+  };
+  setInterval(tick, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+})();

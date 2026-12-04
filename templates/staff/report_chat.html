@@ -1,0 +1,16 @@
+{% extends 'staff/base.html' %}{% load chat_tags %}
+{% block title %}Conversation for report · TutorMatch{% endblock %}
+{% block staff %}
+<a class="crumb" href="{% url 'staff:report' r.pk %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the report</a>
+<div class="page-head"><div><h1>{{ conv.student.full_name }} and {{ conv.tutor.full_name }}</h1>
+  <p class="sub">Read-only. You opened this from the report “{{ r.get_reason_display }}”, and the access is in the audit log. Messages from {{ r.reported_user.full_name }} are on the left.</p></div></div>
+<div class="panel chat-read"><div class="chat-msgs">
+{% for m in items %}{% ifchanged m.created_at|date:"Y-m-d" %}<div class="chat-day"><span>{{ m.created_at|day_label }}</span></div>{% endifchanged %}
+<div class="cmsg{% if m.sender_id != r.reported_user_id %} mine{% endif %}{% if m.is_deleted %} gone{% endif %}">
+  <small class="sub flush">{{ m.sender.full_name }}</small>
+  <div class="bubble">{% if m.is_deleted %}<i>Deleted by the sender {{ m.deleted_at|date:"M j, g:i A" }}</i>{% else %}{% if m.image %}<a class="cmsg-img" href="{% url 'chat_image' m.pk %}" target="_blank" rel="noopener"><img src="{% url 'chat_image' m.pk %}" alt="Image from {{ m.sender.full_name }}" loading="lazy"></a>{% endif %}{% if m.body %}<div class="cmsg-text">{{ m.body|chat_text }}</div>{% endif %}{% endif %}</div>
+  <div class="cmsg-meta"><time datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|date:"M j, g:i A" }}</time></div>
+</div>
+{% empty %}<p class="sub">No messages.</p>{% endfor %}
+</div></div>
+{% endblock %}

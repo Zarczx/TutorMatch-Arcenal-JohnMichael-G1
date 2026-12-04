@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from accounts.models import User, bookable_tutors
+from chat import services as chat_services
 from tutormatch.files import serve_private
 
 from . import notify, policy
@@ -29,6 +30,9 @@ def booking_create(request, tutor_id):
     if request.user.needs_verification:  # also enforced by the account gate middleware
         return redirect("verify_email")
     tutor = get_object_or_404(bookable_tutors(), pk=tutor_id)
+    if chat_services.blocked_between(request.user, tutor):
+        messages.error(request, "You can’t book this tutor.")
+        return redirect("tutor_list")
     if not tutor.teaches.filter(is_archived=False).exists():
         messages.error(request, "This tutor hasn’t listed any subjects yet.")
         return redirect("tutor_list")
@@ -326,6 +330,7 @@ def booking_respond(request, pk):
             else:
                 booking.status = S.CONFIRMED
                 booking.save(update_fields=["status", "updated_at"])
+                chat_services.open_for_booking(booking)
                 notify.booking_answered(booking)
                 messages.success(request, "Booking confirmed.")
         elif action == "decline":

@@ -31,6 +31,8 @@ RENDER_EXTERNAL_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME")
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+# Full site address for links in emails sent outside a request (chat unread emails).
+SITE_URL = os.getenv("SITE_URL") or (f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -44,6 +46,7 @@ INSTALLED_APPS = [
     "directory",
     "bookings",
     "staff",
+    "chat",
 ]
 
 MIDDLEWARE = [
@@ -70,6 +73,7 @@ TEMPLATES = [{
         "django.contrib.messages.context_processors.messages",
         "bookings.context_processors.unread_notifications",
         "staff.context_processors.staff_counts",
+        "chat.context_processors.chat_unread",
     ]},
 }]
 

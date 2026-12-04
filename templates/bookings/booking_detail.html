@@ -70,6 +70,7 @@
       {% if is_tutor and not b.log %}<a class="btn block" href="{% url 'session_log' b.pk %}">Log session</a>{% endif %}
       {% if not is_tutor and not b.review %}<a class="btn block" href="{% url 'review_create' b.pk %}">Leave a review</a>{% endif %}
     {% endif %}
+    {% if b.status == 'confirmed' or b.status == 'completed' %}<a class="btn block secondary" href="{% url 'chat_start' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Message {{ other.first_name|default:other.username }}</a>{% endif %}
     {% if can_report %}<a class="btn block ghost danger" href="{% url 'report_create' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg>Report a problem</a>{% endif %}
     </div>
     {% if reports %}<h3 class="mt-6">Your reports</h3>

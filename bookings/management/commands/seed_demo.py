@@ -55,6 +55,7 @@ class Command(BaseCommand):
         students = [self.user(u, f, l, User.Role.STUDENT, bio="CIT-U student.") for u, f, l in STUDENTS]
 
         if Booking.objects.filter(student__username="student_demo").exists():
+            self.seed_chat(students[0], tutors[0][0])
             self.stdout.write("Demo bookings already exist; users and slots were refreshed.")
             return
         today = timezone.localdate()
@@ -85,8 +86,29 @@ class Command(BaseCommand):
                                     body=f"{carlo.full_name} confirmed your {carlo_subs[0].name} session.", link="/bookings/")
         Notification.objects.create(user=carlo, title="New session request",
                                     body=f"{students[1].full_name} asked for {carlo_subs[1].name}.", link="/bookings/")
+        self.seed_chat(maria, carlo)
         self.stdout.write(self.style.SUCCESS(
             f"Demo data ready. Log in as student_demo or tutor_demo with password {PASSWORD}"))
+
+    def seed_chat(self, student, tutor):
+        """A short demo conversation between the two test accounts, added once."""
+        from chat.models import Conversation, Message
+        for b in Booking.objects.filter(status__in=[Booking.Status.CONFIRMED, Booking.Status.COMPLETED]):
+            Conversation.objects.get_or_create(student_id=b.student_id, tutor_id=b.tutor_id)
+        conv = Conversation.objects.filter(student=student, tutor=tutor).first()
+        if not conv or conv.messages.exists():
+            return
+        now = timezone.now()
+        lines = [(student, "Hi Carlo! For Thursday, can we focus on recursion? I keep getting lost in the base case.", 26 * 60),
+                 (tutor, "Sure. Bring one problem you got stuck on and we’ll trace it on paper together.", 25 * 60),
+                 (tutor, "This visualizer helps too: https://pythontutor.com", 25 * 60 - 2),
+                 (student, "Perfect, thank you! See you at the library.", 40)]
+        for sender, body, minutes_ago in lines:
+            m = Message.objects.create(conversation=conv, sender=sender, body=body, emailed=True)
+            Message.objects.filter(pk=m.pk).update(created_at=now - timedelta(minutes=minutes_ago))
+        conv.last_message_at = now - timedelta(minutes=40)
+        conv.student_read_at = conv.tutor_read_at = now - timedelta(minutes=30)
+        conv.save(update_fields=["last_message_at", "student_read_at", "tutor_read_at"])
 
     def user(self, username, first, last, role, **extra):
         u, created = User.objects.get_or_create(

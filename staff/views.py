@@ -244,9 +244,38 @@ def report_review(request, pk):
     })
 
 
-def chat_context(request, report):
-    """Filled in by the chat feature: the related conversation, read-only, with access logged."""
+def report_conversation(report):
+    """The chat a report is about: the one it was sent from, or the session pair's conversation."""
+    from chat.models import Conversation
+    if report.conversation_id:
+        return report.conversation
+    if report.booking_id:
+        return Conversation.objects.filter(student_id=report.booking.student_id, tutor_id=report.booking.tutor_id).first()
     return None
+
+
+def chat_context(request, report):
+    """A link to the related conversation. Reading it is a separate, logged step (see report_chat)."""
+    conv = report_conversation(report)
+    if not conv:
+        return None
+    return {"conv": conv, "count": conv.messages.count(), "allowed": request.user.has_perm("staff.view_chats"),
+            "from_chat": bool(report.conversation_id)}
+
+
+@staff_view()
+def report_chat(request, pk):
+    """Read-only view of the reported pair's chat. Every opening is written to the audit log."""
+    if not request.user.has_perm("staff.view_chats"):
+        raise PermissionDenied
+    report = get_object_or_404(Report.objects.select_related("reporter", "reported_user", "booking"), pk=pk)
+    conv = report_conversation(report)
+    if not conv:
+        raise Http404
+    services.log(request.user, StaffAction.Kind.CHAT_VIEWED, f"Opened the chat between {conv.student.full_name} "
+                 f"and {conv.tutor.full_name} from report {report.pk}.", report=report, target_user=report.reported_user)
+    items = list(conv.messages.select_related("sender"))
+    return render(request, "staff/report_chat.html", {"r": report, "conv": conv, "items": items})
 
 
 # ---------- Users ----------

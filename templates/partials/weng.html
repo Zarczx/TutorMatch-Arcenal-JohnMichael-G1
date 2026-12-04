@@ -1,5 +1,5 @@
 {% load static %}<link rel="stylesheet" href="{% static 'css/weng.css' %}">
-<div class="weng" data-weng hidden>
+<div class="weng" data-weng data-voice="{% get_static_prefix %}audio/weng/" hidden>
   <div class="weng-hint" data-weng-hint hidden role="status">
     <span>Not sure what to do? Click me.</span>
     <button type="button" class="weng-x" data-weng-hint-close aria-label="Close tip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>

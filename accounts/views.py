@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
+from django.db.models import F
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
@@ -65,7 +66,8 @@ def student_dashboard(request):
     ctx = summary(request.user)
     ctx.update(student_progress(request.user))
     ctx["top_tutors"] = (with_stats(User.objects.filter(role="tutor", is_active=True, teaches__isnull=False).distinct())
-                         .prefetch_related("teaches").order_by("-avg_rating", "-sessions_done", "first_name")[:8])
+                         .prefetch_related("teaches", "slots")
+                         .order_by(F("avg_rating").desc(nulls_last=True), "-review_count", "-sessions_done", "first_name")[:8])
     return render(request, "accounts/dashboard_student.html", ctx)
 
 

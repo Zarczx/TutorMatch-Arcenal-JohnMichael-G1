@@ -110,6 +110,14 @@ STORAGES = {
 }
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Profile photos. With Supabase credentials set (the deployed site), uploads go to a public Supabase Storage
+# bucket so they survive redeploys and restarts. Without them (local development, tests) they use MEDIA_ROOT.
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "").strip()
+SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "avatars").strip()
+if SUPABASE_URL and SUPABASE_SERVICE_KEY and not TESTING:
+    STORAGES["default"] = {"BACKEND": "tutormatch.storage.SupabaseStorage"}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"

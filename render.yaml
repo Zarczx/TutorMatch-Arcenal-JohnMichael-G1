@@ -19,5 +19,9 @@ services:
         value: "False"
       - key: DATABASE_URL
         sync: false   # Supabase connection string, entered in the Render dashboard
+      - key: SUPABASE_URL
+        sync: false   # https://<project-ref>.supabase.co, for profile photos in Supabase Storage
+      - key: SUPABASE_SERVICE_KEY
+        sync: false   # Supabase service_role key, entered in the Render dashboard
       - key: WEB_CONCURRENCY
         value: "2"

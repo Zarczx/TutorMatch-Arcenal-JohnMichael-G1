@@ -37,7 +37,7 @@ class PolicyBase(TestCase):
         cache.clear()  # SiteSettings is cached; start every test from the defaults
         self.student = User.objects.create_user("maria", "maria@cit.edu", PW, role="student", first_name="Maria",
                                                 last_name="Santos", email_verified=True)
-        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", first_name="Carlo",
+        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", tutor_status="approved", first_name="Carlo",
                                               last_name="Reyes", email_verified=True)
         self.outsider = User.objects.create_user("juan", "juan@cit.edu", PW, role="student", email_verified=True)
         self.math = Subject.objects.create(name="Math")

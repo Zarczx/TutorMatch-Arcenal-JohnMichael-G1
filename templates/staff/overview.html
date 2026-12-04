@@ -1,0 +1,21 @@
+{% extends 'staff/base.html' %}
+{% block title %}Staff dashboard · TutorMatch{% endblock %}
+{% block staff %}
+<div class="page-head"><div><h1>Staff dashboard</h1><p class="sub">What needs attention today. Times are Philippine time.</p></div>
+  <a class="btn sm secondary" href="/admin/">Raw data (Django admin)</a></div>
+<div class="tile-grid">
+{% for t in tiles %}<a class="stat{% if t.tone %} {{ t.tone }}{% endif %}" href="{% url t.url %}{{ t.q }}" data-reveal style="--d:{{ forloop.counter0 }}"><b>{{ t.n }}</b><span>{{ t.label }}</span><span class="go">Open <svg class="i" aria-hidden="true"><use href="#i-right"/></svg></span></a>{% endfor %}
+</div>
+<div class="grid-2">
+<section class="panel" data-reveal>
+  <div class="panel-head"><div><h3>Bookings per week</h3><p>Requests made in each of the last 8 weeks.</p></div></div>
+  <div class="bars" role="img" aria-label="Bookings per week: {% for c in chart %}{{ c.label }} {{ c.n }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+    {% for c in chart %}<div class="bar"><b>{{ c.n }}</b><i style="--h:{{ c.pct }}%"></i><small>{{ c.label }}</small></div>{% endfor %}
+  </div>
+</section>
+<section class="panel" data-reveal>
+  <div class="panel-head"><div><h3>Recent staff actions</h3><p>From the audit log.</p></div><a class="link" href="{% url 'staff:audit' %}">View all</a></div>
+  {% include 'staff/_audit.html' with items=recent show_target=True %}
+</section>
+</div>
+{% endblock %}

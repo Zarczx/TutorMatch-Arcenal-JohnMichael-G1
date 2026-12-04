@@ -1,0 +1,26 @@
+{% extends 'staff/base.html' %}
+{% block title %}Subjects · TutorMatch{% endblock %}
+{% block staff %}
+<div class="page-head"><div><h1>Subjects</h1><p class="sub">Archive instead of deleting: archived subjects leave filters and new profiles but stay on past bookings.</p></div></div>
+<div class="grid-2">
+<form method="post" class="panel" novalidate data-reveal>{% csrf_token %}<input type="hidden" name="form" value="add"><h3>Add a subject</h3>
+  <div class="row mt-3"><div>{% include 'partials/field.html' with f=add_form.name %}</div><div>{% include 'partials/field.html' with f=add_form.code %}</div></div>
+  <button class="btn sm" type="submit"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add subject</button></form>
+<form method="post" class="panel" novalidate data-reveal>{% csrf_token %}<input type="hidden" name="form" value="merge"><h3>Merge duplicates</h3>
+  <p class="sub flush mt-2">Moves every tutor link and booking to the subject you keep, then removes the duplicate.</p>
+  {% for e in merge_form.non_field_errors %}<div class="msg err mt-3" role="alert">{{ e }}</div>{% endfor %}
+  <div class="row mt-3"><div>{% include 'partials/field.html' with f=merge_form.source %}</div><div>{% include 'partials/field.html' with f=merge_form.target %}</div></div>
+  <button class="btn sm secondary" type="submit">Merge</button></form>
+</div>
+<section class="panel" data-reveal>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>Name and course code</th><th class="num">Tutors</th><th class="num">Bookings</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for s, f in rows %}<tr class="{% if s.is_archived %}archived{% endif %}">
+    <td><form method="post" class="inline-edit">{% csrf_token %}<input type="hidden" name="form" value="edit"><input type="hidden" name="pk" value="{{ s.pk }}">
+      <label class="sr-only" for="{{ f.name.id_for_label }}">Name</label>{{ f.name }}<label class="sr-only" for="{{ f.code.id_for_label }}">Course code</label>{{ f.code }}<button class="btn sm secondary" type="submit">Save</button></form></td>
+    <td class="num">{{ s.n_tutors }}</td><td class="num">{{ s.n_bookings }}</td>
+    <td>{% if s.is_archived %}<span class="pill st-cancelled">Archived</span>{% else %}<span class="pill st-completed">Active</span>{% endif %}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ s.pk }}"><input type="hidden" name="form" value="{% if s.is_archived %}restore{% else %}archive{% endif %}"><button class="btn sm ghost" type="submit">{% if s.is_archived %}Restore{% else %}Archive{% endif %}</button></form></td>
+  </tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "accounts",
     "directory",
     "bookings",
+    "staff",
 ]
 
 MIDDLEWARE = [
@@ -68,6 +69,7 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "bookings.context_processors.unread_notifications",
+        "staff.context_processors.staff_counts",
     ]},
 }]
 

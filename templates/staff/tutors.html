@@ -1,0 +1,19 @@
+{% extends 'staff/base.html' %}
+{% block title %}Tutor approval · TutorMatch{% endblock %}
+{% block staff %}
+<div class="page-head"><div><h1>Tutor approval</h1><p class="sub">New tutors can finish their profile but stay hidden from students until approved.</p></div></div>
+<nav class="tabs" aria-label="Filter by status">{% for v, l, n in statuses %}<a href="?status={{ v }}" class="{% if status == v %}on{% endif %}">{{ l }} <small>{{ n }}</small></a>{% endfor %}<a href="?status=all" class="{% if status == 'all' %}on{% endif %}">All</a></nav>
+<section class="panel" data-reveal>
+{% if tutors %}<div class="table-wrap"><table class="table">
+  <thead><tr><th>Tutor</th><th>Subjects</th><th class="num">Rate</th><th>Proof</th><th>Email</th><th>Waiting since</th><th></th></tr></thead>
+  <tbody>{% for t in tutors %}<tr>
+    <td><div class="who-cell">{% include 'partials/avatar.html' with u=t size='xs' %}<div><b>{{ t.full_name }}</b><small>{{ t.email }}</small></div></div></td>
+    <td>{% for s in t.teaches.all|slice:":3" %}<span class="pill soft">{{ s.name }}</span> {% empty %}<span class="sub flush">None yet</span>{% endfor %}</td>
+    <td class="num">{% if t.hourly_rate %}₱{{ t.hourly_rate|floatformat:0 }}{% else %}–{% endif %}</td>
+    <td>{% with n=t.proofs.all|length %}{% if n %}{{ n }} file{{ n|pluralize }}{% else %}<span class="sub flush">None</span>{% endif %}{% endwith %}</td>
+    <td>{% if t.email_verified %}<span class="pill st-completed">Verified</span>{% else %}<span class="pill st-pending">Unverified</span>{% endif %}</td>
+    <td>{{ t.tutor_submitted_at|default:t.date_joined|date:"M j, g:i A" }}</td>
+    <td><a class="btn sm" href="{% url 'staff:tutor' t.pk %}">Review</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="empty"><h3>Nothing here</h3><p>No tutors with this status.</p></div>{% endif %}
+</section>
+{% endblock %}

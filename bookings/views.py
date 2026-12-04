@@ -29,7 +29,7 @@ def booking_create(request, tutor_id):
     if request.user.needs_verification:  # also enforced by the account gate middleware
         return redirect("verify_email")
     tutor = get_object_or_404(bookable_tutors(), pk=tutor_id)
-    if not tutor.teaches.exists():
+    if not tutor.teaches.filter(is_archived=False).exists():
         messages.error(request, "This tutor hasn’t listed any subjects yet.")
         return redirect("tutor_list")
     initial = {"subject": request.GET.get("subject")} if request.GET.get("subject", "").isdigit() else {}

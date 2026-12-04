@@ -6,7 +6,9 @@ from django.core.files.uploadedfile import InMemoryUploadedFile
 from PIL import Image, ImageOps, UnidentifiedImageError
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
-from .models import MAX_HOURLY_RATE, User
+from core.models import SiteSettings
+
+from .models import TutorProof, User
 from .validators import domain_error, email_domain_allowed
 
 
@@ -82,8 +84,11 @@ class ProfileForm(forms.ModelForm):
         if self.instance.role != User.Role.TUTOR:
             del self.fields["hourly_rate"]
         else:
-            self.fields["hourly_rate"].widget.attrs.update({"min": 0, "max": int(MAX_HOURLY_RATE), "step": 10})
-            self.fields["hourly_rate"].help_text = f"Up to ₱{MAX_HOURLY_RATE:,.0f} per hour."
+            site = SiteSettings.load()
+            self.fields["hourly_rate"].widget.attrs.update({"min": int(site.min_hourly_rate),
+                                                            "max": int(site.max_hourly_rate), "step": 10})
+            self.fields["hourly_rate"].help_text = (f"₱{site.min_hourly_rate:,.0f} to ₱{site.max_hourly_rate:,.0f} per hour."
+                                                    if site.min_hourly_rate else f"Up to ₱{site.max_hourly_rate:,.0f} per hour.")
 
     def save(self, commit=True):
         old = User.objects.filter(pk=self.instance.pk).values_list("photo", flat=True).first() if self.instance.pk else ""
@@ -121,8 +126,11 @@ class ProfileForm(forms.ModelForm):
         rate = self.cleaned_data.get("hourly_rate")
         if rate is not None and rate < 0:
             raise forms.ValidationError("The rate can’t be negative.")
-        if rate is not None and rate > MAX_HOURLY_RATE:
-            raise forms.ValidationError(f"The rate can’t be more than ₱{MAX_HOURLY_RATE:,.0f} per hour.")
+        site = SiteSettings.load()
+        if rate is not None and rate > site.max_hourly_rate:
+            raise forms.ValidationError(f"The rate can’t be more than ₱{site.max_hourly_rate:,.0f} per hour.")
+        if rate is not None and rate < site.min_hourly_rate:
+            raise forms.ValidationError(f"The rate can’t be less than ₱{site.min_hourly_rate:,.0f} per hour.")
         return rate
 
     def clean_photo(self):
@@ -152,3 +160,27 @@ def square_photo(upload, user_id):
     img.save(out, "WEBP", quality=85, method=6)
     name = f"{user_id or 'new'}-{uuid.uuid4().hex[:12]}.webp"
     return InMemoryUploadedFile(out, "photo", name, "image/webp", out.tell(), None)
+
+PROOF_TYPES = {"application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+
+
+class ProofForm(forms.Form):
+    file = forms.FileField(label="Proof of grades or dean’s list",
+                           widget=forms.FileInput(attrs={"accept": "application/pdf,image/jpeg,image/png,image/webp"}),
+                           help_text="PDF, JPG, PNG or WebP up to 5 MB. Only TutorMatch staff can see it.")
+
+    def clean_file(self):
+        from tutormatch.files import clean_image
+        f = self.cleaned_data["file"]
+        if f.size > 5 * 1024 * 1024:
+            raise forms.ValidationError("Files must be 5 MB or smaller.")
+        if f.content_type == "application/pdf":
+            head = f.read(5)
+            f.seek(0)
+            if head != b"%PDF-":
+                raise forms.ValidationError("This file isn’t a readable PDF.")
+            f.name = f"proof-{uuid.uuid4().hex}.pdf"
+            return f
+        if f.content_type in PROOF_TYPES:
+            return clean_image(f, "proof", max_side=2400)
+        raise forms.ValidationError("Upload a PDF, JPG, PNG or WebP file.")

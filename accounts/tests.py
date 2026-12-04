@@ -18,10 +18,10 @@ PW = "Tut0rMatch#2026"
 class AccountFeatureTests(TestCase):
     def setUp(self):
         self.student = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student", first_name="Maria", last_name="Santos")
-        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", first_name="Carlo", last_name="Reyes")
+        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", tutor_status="approved", first_name="Carlo", last_name="Reyes")
 
     def reg(self, **over):
-        data = dict(first_name="Ana", last_name="Lim", username="ana", email="ana@cit.edu", email_verified=True, role="tutor", password1=PW, password2=PW)
+        data = dict(first_name="Ana", last_name="Lim", username="ana", email="ana@cit.edu", email_verified=True, role="tutor", tutor_status="approved", password1=PW, password2=PW)
         data.update(over)
         return self.client.post(reverse("register"), data)
 

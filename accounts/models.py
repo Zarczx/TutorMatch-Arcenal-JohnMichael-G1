@@ -1,22 +1,36 @@
-from decimal import Decimal
-
 from django.contrib.auth.models import AbstractUser
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.db.models import Q
+from django.utils import timezone
 
-# Highest hourly rate a tutor can set, in pesos. Peer rates are usually ₱100 to ₱300.
-MAX_HOURLY_RATE = Decimal("1000")
+from tutormatch.storage import private_storage
+
+
+def unrestricted(qs, prefix=""):
+    """Leave out banned users and users whose suspension hasn't ended."""
+    return qs.filter(**{f"{prefix}is_banned": False}).filter(
+        Q(**{f"{prefix}suspended_until__isnull": True}) | Q(**{f"{prefix}suspended_until__lte": timezone.now()}))
 
 
 def bookable_tutors():
-    """Tutors who may appear in Find tutors and receive bookings."""
-    return User.objects.filter(role=User.Role.TUTOR, is_active=True, email_verified=True)
+    """Tutors who may appear in Find tutors and receive bookings: verified, approved and not restricted."""
+    return unrestricted(User.objects.filter(role=User.Role.TUTOR, is_active=True, email_verified=True,
+                                            tutor_status=User.TutorStatus.APPROVED))
 
 
 class User(AbstractUser):
     class Role(models.TextChoices):
         STUDENT = "student", "Student"
         TUTOR = "tutor", "Tutor"
+
+    class TutorStatus(models.TextChoices):
+        PENDING = "pending_review", "Under review"
+        APPROVED = "approved", "Approved"
+        CHANGES = "changes_requested", "Changes requested"
+        REJECTED = "rejected", "Rejected"
+        REVOKED = "revoked", "Approval revoked"
 
     class YearLevel(models.TextChoices):
         Y1 = "1", "1st year"
@@ -31,8 +45,9 @@ class User(AbstractUser):
     bio = models.TextField(blank=True)
     photo = models.ImageField(upload_to="profiles/", blank=True)
     subjects = models.CharField(max_length=255, blank=True, help_text="Comma-separated")
+    # The allowed range is SiteSettings.min_hourly_rate to max_hourly_rate (checked in clean() and the profile form).
     hourly_rate = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True,
-                                      validators=[MinValueValidator(0), MaxValueValidator(MAX_HOURLY_RATE)])
+                                      validators=[MinValueValidator(0)])
     year_level = models.CharField(max_length=10, choices=YearLevel.choices, blank=True)
     availability = models.CharField(max_length=255, blank=True, help_text="e.g. Mon 2-5pm, Sat 9am-12pm")
     onboarded = models.BooleanField(default=False)
@@ -45,9 +60,41 @@ class User(AbstractUser):
     verify_window_start = models.DateTimeField(null=True, blank=True, editable=False)
     verify_window_count = models.PositiveSmallIntegerField(default=0, editable=False)
 
+    # Tutor approval: new tutors start under review and can't be found or booked until staff approve them.
+    tutor_status = models.CharField(max_length=20, choices=TutorStatus.choices, default=TutorStatus.PENDING)
+    tutor_status_reason = models.CharField(max_length=500, blank=True)
+    tutor_submitted_at = models.DateTimeField(null=True, blank=True)
+    tutor_reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    # Restrictions set by staff. Restricted users only see a page explaining why.
+    suspended_until = models.DateTimeField(null=True, blank=True)
+    is_banned = models.BooleanField("banned", default=False)
+    restriction_reason = models.CharField(max_length=500, blank=True)
+
     # Set automatically when strikes reach the threshold (or by staff); cleared by staff after review.
     flagged_at = models.DateTimeField(null=True, blank=True)
     flag_reason = models.CharField(max_length=255, blank=True)
+
+    @property
+    def is_suspended(self):
+        return bool(self.suspended_until and self.suspended_until > timezone.now())
+
+    @property
+    def is_restricted(self):
+        return self.is_banned or self.is_suspended
+
+    @property
+    def is_approved_tutor(self):
+        return self.role == self.Role.TUTOR and self.tutor_status == self.TutorStatus.APPROVED
+
+    def clean(self):
+        super().clean()
+        if self.role == self.Role.TUTOR and self.hourly_rate is not None:
+            from core.models import SiteSettings
+            s = SiteSettings.load()
+            if not s.min_hourly_rate <= self.hourly_rate <= s.max_hourly_rate:
+                raise ValidationError({"hourly_rate": f"The rate must be between ₱{s.min_hourly_rate:,.0f} and "
+                                                      f"₱{s.max_hourly_rate:,.0f} per hour."})
 
     @property
     def is_exempt(self):
@@ -94,3 +141,20 @@ class User(AbstractUser):
         items = self.checklist
         done = sum(1 for _, ok, _ in items if ok)
         return int(done * 100 / len(items))
+
+class TutorProof(models.Model):
+    """Proof of grades or dean's list that a tutor uploads for staff to check. Private file."""
+    tutor = models.ForeignKey(User, on_delete=models.CASCADE, related_name="proofs")
+    file = models.FileField(upload_to="proofs/", storage=private_storage)
+    original_name = models.CharField(max_length=200)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-uploaded_at"]
+
+    def __str__(self):
+        return f"{self.original_name} ({self.tutor})"
+
+    @property
+    def is_pdf(self):
+        return self.file.name.lower().endswith(".pdf")

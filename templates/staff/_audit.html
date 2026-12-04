@@ -1,0 +1,3 @@
+{% for a in items %}<div class="audit-item"><span class="dot" aria-hidden="true"></span><div><b>{{ a.get_kind_display }}</b>{% if show_target and a.target_user %} · <a href="{% url 'staff:user' a.target_user_id %}">{{ a.target_user.full_name }}</a>{% endif %}
+  <small>{{ a.actor.full_name }}, {{ a.created_at|date:"M j, Y, g:i A" }}</small>{% if a.note %}<p>{{ a.note }}</p>{% endif %}</div></div>
+{% empty %}<p class="sub flush">No staff actions yet.</p>{% endfor %}

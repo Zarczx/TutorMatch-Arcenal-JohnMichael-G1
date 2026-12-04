@@ -2,19 +2,37 @@ from django.conf import settings
 from django.db import models
 
 
+class ActiveSubjects(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_archived=False)
+
+
 class Subject(models.Model):
-    """A subject that tutors can teach. Many tutors <-> many subjects."""
+    """A subject that tutors can teach. Many tutors <-> many subjects.
+
+    Subjects are archived, never deleted: archived ones disappear from filters and new profiles but stay on
+    past bookings.
+    """
     name = models.CharField(max_length=80, unique=True)
+    code = models.CharField("CIT-U course code", max_length=20, blank=True, help_text="e.g. CSIT 221")
+    is_archived = models.BooleanField("archived", default=False)
     tutors = models.ManyToManyField(
         settings.AUTH_USER_MODEL, related_name="teaches", blank=True,
         limit_choices_to={"role": "tutor"},
     )
+
+    objects = models.Manager()
+    active = ActiveSubjects()
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    @property
+    def label(self):
+        return f"{self.name} ({self.code})" if self.code else self.name
 
 class AvailabilitySlot(models.Model):
     """A weekly time window when a tutor can take sessions (SDD F-03)."""

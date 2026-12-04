@@ -1,6 +1,6 @@
 <article class="tcard{% if compact %} compact{% endif %}"{% if reveal %} data-reveal style="--d:{{ forloop.counter0|default:0 }}"{% endif %}>
   <div class="top">{% include 'partials/avatar.html' with u=t size='sm' %}
-    <div><h3><a href="{% url 'tutor_detail' t.pk %}">{{ t.full_name }}</a></h3>
+    <div><h3><a href="{% url 'tutor_detail' t.pk %}">{{ t.full_name }}</a>{% if t.tutor_status == 'approved' %} <span class="verified" title="Verified by TutorMatch staff"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg><span class="sr-only">Verified</span></span>{% endif %}</h3>
       {% include 'partials/stars.html' with value=t.avg_rating count=t.review_count %}<div class="meta">{{ t.sessions_done }} session{{ t.sessions_done|pluralize }} completed</div></div></div>
   <div class="chips">{% for s in t.teaches.all|slice:":3" %}<span class="pill soft">{{ s.name }}</span>{% empty %}<span class="meta">No subjects listed yet</span>{% endfor %}{% with n=t.teaches.all|length %}{% if n > 3 %}<span class="pill soft">+{{ n|add:"-3" }}</span>{% endif %}{% endwith %}</div>
   {% if not compact %}<p class="bio">{{ t.bio|default:"No bio yet." }}</p>{% else %}<span></span>{% endif %}

@@ -24,7 +24,7 @@ class BookingTests(TestCase):
         self.day = timezone.localdate() + timedelta(days=3)
 
     def data(self, **over):
-        d = dict(subject=self.math.pk, date=self.day.isoformat(), start_time="10:00", duration=60, notes="Help")
+        d = dict(subject=self.math.pk, date=self.day.isoformat(), start_time="10:00", duration=60, notes="Help", accept_policy="on")
         d.update(over)
         return d
 

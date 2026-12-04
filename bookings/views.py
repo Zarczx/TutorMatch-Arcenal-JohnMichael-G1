@@ -1,16 +1,23 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from accounts.models import User, bookable_tutors
+from tutormatch.files import serve_private
 
-from . import notify
-from .forms import BookingForm, ReviewForm, SessionLogForm
-from .models import Booking, Notification, overlapping
+from . import notify, policy
+from .forms import (BookingForm, CancelForm, LateCancelForm, ReportForm, ReportResponseForm, RescheduleForm,
+                    ReviewForm, SessionLogForm)
+from .models import Booking, Notification, Report, RescheduleRequest, overlapping
 from .reports import student_progress
 
 S = Booking.Status
@@ -37,7 +44,8 @@ def booking_create(request, tutor_id):
             messages.success(request, f"Request sent to {tutor.full_name}. You’ll see their reply here.")
             return redirect("booking_list")
         messages.error(request, "Please fix the highlighted fields.")
-    return render(request, "bookings/booking_form.html", {"form": form, "tutor": tutor, "heading": "Book a session"})
+    return render(request, "bookings/booking_form.html", {"form": form, "tutor": tutor, "heading": "Book a session",
+                                                          "policy_line": policy.policy_line()})
 
 
 @login_required
@@ -76,21 +84,214 @@ def booking_update(request, pk):
             return redirect("booking_list")
         messages.error(request, "Please fix the highlighted fields.")
     return render(request, "bookings/booking_form.html",
-                  {"form": form, "tutor": booking.tutor, "heading": "Edit booking", "booking": booking})
+                  {"form": form, "tutor": booking.tutor, "heading": "Edit booking", "booking": booking,
+                   "policy_line": policy.policy_line()})
 
 
-@role_required("student")
+def party_booking(request, pk, lock=False):
+    """A booking the current user is part of (student or tutor), or 404."""
+    qs = Booking.objects.select_related("student", "tutor", "subject")
+    if lock:
+        qs = qs.select_for_update()
+    return get_object_or_404(qs.filter(Q(student=request.user) | Q(tutor=request.user)), pk=pk)
+
+
+@login_required
+def booking_detail(request, pk):
+    b = party_booking(request, pk)
+    reschedule = b.reschedules.filter(status=RescheduleRequest.Status.PENDING).select_related("proposed_by").first()
+    return render(request, "bookings/booking_detail.html", {
+        "b": b, "other": b.other_party(request.user), "is_tutor": request.user.pk == b.tutor_id,
+        "policy_line": policy.policy_line(), "window_note": policy.window_note(), "cutoff": policy.cutoff(b),
+        "can_cancel_freely": policy.can_cancel_freely(b), "in_late_window": policy.in_late_window(b),
+        "can_report": policy.can_report(b, request.user), "reschedule": reschedule,
+        "reports": b.reports.filter(reporter=request.user),
+        "cancel_form": CancelForm(),
+    })
+
+
+@login_required
 @require_POST
 def booking_cancel(request, pk):
-    booking = get_object_or_404(Booking, pk=pk, student=request.user)
-    if booking.can_cancel:
-        booking.status = S.CANCELLED
-        booking.save(update_fields=["status", "updated_at"])
-        notify.booking_cancelled(booking)
-        messages.success(request, "Booking cancelled.")
-    else:
-        messages.error(request, "This booking can’t be cancelled.")
+    """Students withdraw pending requests; either side cancels a confirmed session outside the window."""
+    with transaction.atomic():
+        b = party_booking(request, pk, lock=True)
+        form = CancelForm(request.POST)
+        reason = form.cleaned_data["reason"].strip() if form.is_valid() else ""
+        if b.status == S.PENDING and request.user.pk == b.student_id:
+            was_pending = True
+        elif b.status == S.CONFIRMED and policy.can_cancel_freely(b):
+            was_pending = False
+        elif policy.in_late_window(b):
+            messages.error(request, policy.window_note() + " Use “Can’t make it?” instead.")
+            return redirect("booking_detail", pk=b.pk)
+        else:
+            messages.error(request, "This booking can’t be cancelled.")
+            return redirect("booking_detail", pk=b.pk)
+        b.status, b.cancelled_by, b.cancelled_at, b.cancel_reason = S.CANCELLED, request.user, timezone.now(), reason
+        b.save(update_fields=["status", "cancelled_by", "cancelled_at", "cancel_reason", "updated_at"])
+        b.reschedules.filter(status=RescheduleRequest.Status.PENDING).update(status=RescheduleRequest.Status.WITHDRAWN)
+        notify.booking_cancelled(b, was_pending)
+    messages.success(request, "Request withdrawn." if was_pending else "Session cancelled. We let the other person know.")
     return redirect("booking_list")
+
+
+@login_required
+def booking_late_cancel(request, pk):
+    """“Can’t make it?”: inside the window, record a late cancellation with a reason and tell the other side now."""
+    b = party_booking(request, pk)
+    if not policy.in_late_window(b):
+        messages.error(request, "Late cancellation is only for confirmed sessions inside the cancellation window.")
+        return redirect("booking_detail", pk=b.pk)
+    form = LateCancelForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            b = party_booking(request, pk, lock=True)
+            if not policy.in_late_window(b):
+                messages.error(request, "This session can no longer be cancelled.")
+                return redirect("booking_detail", pk=b.pk)
+            b.status, b.cancelled_by, b.cancelled_at = S.CANCELLED, request.user, timezone.now()
+            b.cancel_reason, b.is_late_cancellation = form.cleaned_data["reason"], True
+            b.save(update_fields=["status", "cancelled_by", "cancelled_at", "cancel_reason", "is_late_cancellation",
+                                  "updated_at"])
+            b.reschedules.filter(status=RescheduleRequest.Status.PENDING).update(status=RescheduleRequest.Status.WITHDRAWN)
+            notify.late_cancellation(b)
+            policy.check_strikes(request.user)
+        messages.success(request, f"Session cancelled. {b.other_party(request.user).full_name} has been told.")
+        return redirect("booking_detail", pk=b.pk)
+    return render(request, "bookings/late_cancel.html", {"b": b, "form": form, "window_note": policy.window_note(),
+                                                          "counts": policy.strike_counts(request.user)})
+
+
+@login_required
+def reschedule_create(request, pk):
+    """Propose a new time for a confirmed session. Same window as cancelling; the other side must accept."""
+    b = party_booking(request, pk)
+    if not policy.can_cancel_freely(b):
+        messages.error(request, "Only confirmed sessions outside the cancellation window can be moved. " + policy.window_note())
+        return redirect("booking_detail", pk=b.pk)
+    if b.reschedules.filter(status=RescheduleRequest.Status.PENDING).exists():
+        messages.error(request, "A new time is already waiting for a reply.")
+        return redirect("booking_detail", pk=b.pk)
+    form = RescheduleForm(request.POST or None, booking=b, initial={"date": b.date, "start_time": b.start_time})
+    if request.method == "POST" and form.is_valid():
+        r = RescheduleRequest.objects.create(booking=b, proposed_by=request.user, date=form.cleaned_data["date"],
+                                             start_time=form.cleaned_data["start_time"], old_date=b.date,
+                                             old_start_time=b.start_time)
+        notify.reschedule_proposed(r)
+        messages.success(request, f"New time sent to {b.other_party(request.user).full_name}. The session stays at the "
+                                  "current time until they accept.")
+        return redirect("booking_detail", pk=b.pk)
+    return render(request, "bookings/reschedule_form.html", {"b": b, "form": form, "window_note": policy.window_note()})
+
+
+@login_required
+@require_POST
+def reschedule_respond(request, pk):
+    action = request.POST.get("action")
+    with transaction.atomic():
+        r = get_object_or_404(RescheduleRequest.objects.select_for_update().select_related("booking"), pk=pk,
+                              status=RescheduleRequest.Status.PENDING)
+        b = r.booking
+        if not b.is_party(request.user):
+            raise Http404
+        if action == "withdraw" and request.user.pk == r.proposed_by_id:
+            r.status, r.responded_at = r.Status.WITHDRAWN, timezone.now()
+            r.save(update_fields=["status", "responded_at"])
+            messages.success(request, "Proposal withdrawn.")
+            return redirect("booking_detail", pk=b.pk)
+        if request.user.pk == r.proposed_by_id or action not in ("accept", "decline"):
+            raise PermissionDenied
+        if action == "accept":
+            form = RescheduleForm({"date": r.date, "start_time": r.start_time}, booking=b)
+            if not policy.can_cancel_freely(b) or not form.is_valid():
+                problem = "; ".join(e for errs in form.errors.values() for e in errs) if form.errors else policy.window_note()
+                messages.error(request, f"This new time can’t be accepted any more: {problem}")
+                return redirect("booking_detail", pk=b.pk)
+            b.date, b.start_time = r.date, r.start_time
+            b.save(update_fields=["date", "start_time", "updated_at"])
+            r.status = r.Status.ACCEPTED
+        else:
+            r.status = r.Status.DECLINED
+        r.responded_at = timezone.now()
+        r.save(update_fields=["status", "responded_at"])
+        notify.reschedule_answered(r)
+    messages.success(request, "New time accepted." if r.status == r.Status.ACCEPTED else "New time declined.")
+    return redirect("booking_detail", pk=b.pk)
+
+
+@login_required
+def report_create(request, pk):
+    """Report a problem with a session, from its start time onward."""
+    b = party_booking(request, pk)
+    if not policy.can_report(b, request.user):
+        messages.error(request, "You can report a problem once the session’s start time has passed.")
+        return redirect("booking_detail", pk=b.pk)
+    form = ReportForm(request.POST or None, request.FILES or None, reporter=request.user, booking=b)
+    if request.method == "POST" and form.is_valid():
+        if Report.objects.filter(reporter=request.user, booking=b, reason=form.cleaned_data["reason"]).exists():
+            messages.error(request, "You already reported this problem for this session.")
+            return redirect("booking_detail", pk=b.pk)
+        with transaction.atomic():
+            report = form.save(commit=False)
+            report.reporter, report.reported_user, report.booking = request.user, b.other_party(request.user), b
+            if report.is_no_show:
+                report.response_due = timezone.now() + timedelta(hours=48)
+            report.save()
+            notify.report_status(report)
+            if report.is_no_show:
+                notify.no_show_reported(report)
+        messages.success(request, "Thanks. Your report was sent to the TutorMatch team.")
+        return redirect("report_detail", pk=report.pk)
+    return render(request, "bookings/report_form.html", {"b": b, "form": form, "other": b.other_party(request.user)})
+
+
+def visible_report(request, pk):
+    report = get_object_or_404(Report.objects.select_related("reporter", "reported_user", "booking__subject"), pk=pk)
+    if request.user.pk not in (report.reporter_id, report.reported_user_id) and not request.user.is_staff:
+        raise Http404
+    return report
+
+
+@login_required
+def report_detail(request, pk):
+    report = visible_report(request, pk)
+    is_reported = request.user.pk == report.reported_user_id
+    form = ReportResponseForm() if is_reported and report.awaiting_response else None
+    return render(request, "bookings/report_detail.html", {"r": report, "is_reported": is_reported, "form": form})
+
+
+@login_required
+@require_POST
+def report_respond(request, pk):
+    """The reported person confirms or disputes a no-show report within 48 hours."""
+    with transaction.atomic():
+        report = get_object_or_404(Report.objects.select_for_update(), pk=pk, reported_user=request.user)
+        if not report.awaiting_response:
+            messages.error(request, "This report can’t be answered any more.")
+            return redirect("report_detail", pk=pk)
+        form = ReportResponseForm(request.POST)
+        if not form.is_valid():
+            return render(request, "bookings/report_detail.html", {"r": report, "is_reported": True, "form": form})
+        report.response, report.response_note = form.cleaned_data["answer"], form.cleaned_data["note"].strip()
+        report.responded_at = timezone.now()
+        if report.response == Report.Response.CONFIRMED:
+            report.no_show_confirmed = True
+            report.status, report.resolution, report.resolved_at = Report.Status.RESOLVED, "confirmed_by_user", timezone.now()
+        report.save()
+        notify.no_show_answered(report)
+        if report.no_show_confirmed:
+            notify.report_status(report)
+            policy.check_strikes(report.reported_user)
+    messages.success(request, "Thanks for your reply." if report.response == "disputed"
+                     else "Thanks for confirming. It has been added to your record.")
+    return redirect("report_detail", pk=pk)
+
+
+@login_required
+def report_file(request, pk):
+    """The screenshot, only for the two people involved and staff."""
+    return serve_private(visible_report(request, pk).screenshot)
 
 
 @role_required("student")

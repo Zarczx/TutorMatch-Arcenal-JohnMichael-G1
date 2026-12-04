@@ -37,6 +37,11 @@ class User(AbstractUser):
         return ((self.first_name[:1] + self.last_name[:1]) or self.username[:2]).upper()
 
     @property
+    def day_set(self):
+        """Weekdays (1 = Monday) with at least one availability slot. Uses prefetched slots when present."""
+        return {s.day_of_week for s in self.slots.all()}
+
+    @property
     def full_name(self):
         return self.get_full_name() or self.username
 

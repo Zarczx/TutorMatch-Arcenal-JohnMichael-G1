@@ -4,7 +4,7 @@
 <section class="hello" data-reveal>
   <div><h1>Hi, {{ user.first_name|default:user.username }}</h1>
     <p>{% if stats.upcoming %}You have {{ stats.upcoming }} confirmed session{{ stats.upcoming|pluralize }} coming up.{% elif stats.pending %}{{ stats.pending }} request{{ stats.pending|pluralize }} waiting for a tutor to reply.{% else %}Find a tutor for the subject you’re stuck on and send a request.{% endif %}</p>
-    <div class="btn-row"><a class="btn sm gold" href="{% url 'tutor_list' %}">Find a tutor</a><a class="btn ghost" href="{% url 'progress' %}">See my progress</a></div></div>
+    <div class="btn-row"><a class="btn" href="{% url 'tutor_list' %}">Find a tutor</a><a class="btn on-dark secondary" href="{% url 'progress' %}">See my progress</a></div></div>
   <img src="{% static 'img/owl.png' %}" alt="">
 </section>
 
@@ -17,7 +17,7 @@
 
 {% if to_review %}
 <div class="panel" data-reveal><div class="panel-head"><div><h3>Rate your recent sessions</h3><p>Your rating helps other students choose a tutor.</p></div></div>
-  {% for b in to_review %}<div class="item"><div>{{ b.subject.name }} with {{ b.tutor.full_name }}<small>{{ b.date|date:"D, M j" }}</small></div><a class="btn sm gold" href="{% url 'review_create' b.pk %}">Leave a review</a></div>{% endfor %}
+  {% for b in to_review %}<div class="item"><div>{{ b.subject.name }} with {{ b.tutor.full_name }}<small>{{ b.date|date:"D, M j" }}</small></div><a class="btn sm" href="{% url 'review_create' b.pk %}">Leave a review</a></div>{% endfor %}
 </div>
 {% endif %}
 
@@ -32,12 +32,12 @@
 <div class="grid-2">
   <section class="panel" data-reveal>
     <div class="panel-head"><div><h3>Your progress</h3><p>Understanding before and after each logged session, out of 10.</p></div>
-      <div class="legend"><span><i style="background:var(--gold)"></i>Before</span><span><i style="background:var(--brand)"></i>After</span></div></div>
+      <div class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></div></div>
     {% for l in recent_logs %}
       <div class="progress-row"><div class="head"><div><b>{{ l.booking.subject.name }}</b><small>{{ l.booking.date|date:"M j" }}, with {{ l.booking.tutor.full_name }}</small></div><span class="gain{% if l.gain < 0 %} neg{% endif %}">{% if l.gain > 0 %}+{% endif %}{{ l.gain }}</span></div>
         <div class="compare"><div class="meter gold" style="--v:{% widthratio l.understanding_before 10 100 %}%"><i></i></div><div class="meter" style="--v:{% widthratio l.understanding_after 10 100 %}%"><i></i></div></div></div>
     {% empty %}<div class="empty"><h3>No progress logged yet</h3><p>After a completed session, your tutor records how your understanding changed.</p></div>{% endfor %}
-    {% if recent_logs %}<p style="margin-top:14px"><a class="link" href="{% url 'progress' %}">Open the full progress report</a></p>{% endif %}
+    {% if recent_logs %}<p class="panel-foot"><a class="link" href="{% url 'progress' %}">Open the full progress report</a></p>{% endif %}
   </section>
   <section class="panel" data-reveal>
     <div class="panel-head"><div><h3>Profile checklist</h3><p>{{ user.progress }}% complete</p></div></div>
@@ -47,7 +47,7 @@
 </div>
 
 {% if top_tutors %}
-<section class="panel slider" data-slider data-reveal style="margin-top:20px">
+<section class="panel slider" data-slider data-reveal>
   <div class="panel-head"><div><h3>Top-rated tutors</h3><p>Ranked by ratings from students who had a session.</p></div>
     <div class="slider-nav"><button type="button" data-prev aria-label="Previous tutors"><svg class="i"><use href="#i-left"/></svg></button><button type="button" data-next aria-label="Next tutors"><svg class="i"><use href="#i-right"/></svg></button></div></div>
   <div class="slider-track">{% for t in top_tutors %}{% include 'partials/tutor_card.html' with compact=True %}{% endfor %}</div>

@@ -14,7 +14,7 @@
     <option value="4" {% if min_rating == '4' %}selected{% endif %}>4 and up</option>
     <option value="3" {% if min_rating == '3' %}selected{% endif %}>3 and up</option></select></div>
   <input type="hidden" name="sort" value="{{ sort }}">
-  <button class="btn sm" type="submit">Search</button>
+  <button class="btn" type="submit" data-tour="search-btn">Search</button>
 </form>
 <div class="result-bar">
   <p>{{ tutors|length }} tutor{{ tutors|length|pluralize }}{% if filtered %} match your filters. <a href="{% url 'tutor_list' %}">Clear filters</a>{% else %} available{% endif %}</p>

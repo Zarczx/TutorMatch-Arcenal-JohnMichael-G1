@@ -1,7 +1,7 @@
 {% extends 'accounts/app_base.html' %}
 {% block title %}My profile · TutorMatch{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>My profile</h1><p class="sub">Only you can see your contact details.</p></div>{% if user.role == 'tutor' %}<a class="btn ghost" href="{% url 'tutor_detail' user.pk %}">View public profile</a>{% endif %}</div>
+<div class="page-head"><div><h1>My profile</h1><p class="sub">Only you can see your contact details.</p></div>{% if user.role == 'tutor' %}<a class="btn sm secondary" href="{% url 'tutor_detail' user.pk %}">View public profile</a>{% endif %}</div>
 
 <div class="profile-card" data-reveal>
   <div class="profile-head">

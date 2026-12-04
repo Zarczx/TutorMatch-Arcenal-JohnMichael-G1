@@ -1,1 +1,1 @@
-{% if u.photo %}<img class="avatar {{ size }}" src="{{ u.photo.url }}" alt="">{% else %}<div class="avatar {{ size }}" aria-hidden="true">{{ u.initials }}</div>{% endif %}
+<span class="avatar{% if size %} {{ size }}{% endif %}"{% if not u.photo %} aria-hidden="true"{% endif %}>{{ u.initials }}{% if u.photo %}<img src="{{ u.photo.url }}" alt="{{ u.full_name }}" loading="lazy" decoding="async" onerror="this.remove()">{% endif %}</span>

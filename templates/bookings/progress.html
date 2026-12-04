@@ -11,7 +11,7 @@
 {% if logs %}
 <div class="grid-2">
   <section class="panel" data-reveal><div class="panel-head"><div><h3>Session by session</h3><p>Oldest first.</p></div>
-    <div class="legend"><span><i style="background:var(--gold)"></i>Before</span><span><i style="background:var(--brand)"></i>After</span></div></div>
+    <div class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></div></div>
     {% for l in logs %}<div class="progress-row"><div class="head"><div><b>{{ l.booking.subject.name }}</b><small>{{ l.booking.date|date:"M j, Y" }}, with {{ l.booking.tutor.full_name }}</small></div><span class="gain{% if l.gain < 0 %} neg{% endif %}">{{ l.understanding_before }} to {{ l.understanding_after }}</span></div>
       <div class="compare"><div class="meter gold" style="--v:{% widthratio l.understanding_before 10 100 %}%"><i></i></div><div class="meter" style="--v:{% widthratio l.understanding_after 10 100 %}%"><i></i></div></div>
       <p class="hint">Topics: {{ l.topics_covered }}</p></div>{% endfor %}

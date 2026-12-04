@@ -7,6 +7,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from bookings.reports import sessions_per_subject, student_progress, summary, tutor_performance
+from directory.models import AvailabilitySlot
 from directory.views import with_stats
 
 from .decorators import role_required
@@ -65,6 +66,7 @@ def dashboard(request):
 def student_dashboard(request):
     ctx = summary(request.user)
     ctx.update(student_progress(request.user))
+    ctx["days"] = AvailabilitySlot.Day.choices
     ctx["top_tutors"] = (with_stats(User.objects.filter(role="tutor", is_active=True, teaches__isnull=False).distinct())
                          .prefetch_related("teaches", "slots")
                          .order_by(F("avg_rating").desc(nulls_last=True), "-review_count", "-sessions_done", "first_name")[:8])

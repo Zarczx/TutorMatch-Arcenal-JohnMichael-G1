@@ -9,6 +9,6 @@
   {% if form.hourly_rate %}{% include 'partials/field.html' with f=form.hourly_rate %}{% endif %}
   {% include 'partials/field.html' with f=form.bio %}
   {% include 'partials/field.html' with f=form.photo %}
-  <div class="btn-row"><button class="btn sm" type="submit">Save changes</button><a class="btn ghost" href="{% url 'profile' %}">Cancel</a></div>
+  <div class="btn-row"><button class="btn sm" type="submit">Save changes</button><a class="btn sm secondary" href="{% url 'profile' %}">Cancel</a></div>
 </form>
 {% endblock %}

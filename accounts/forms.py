@@ -17,7 +17,8 @@ class RegisterForm(UserCreationForm):
             self.fields[name].required = True
         self.fields["email"].widget.attrs["placeholder"] = "name@cit.edu"
         self.fields["email"].label = "CIT-U email"
-        self.fields["password1"].help_text = ""
+        self.fields["username"].help_text = "Letters, numbers and @ . + - _ only."
+        self.fields["password1"].help_text = "At least 8 characters, not only numbers."
         self.fields["password2"].help_text = ""
         self.fields["password2"].label = "Confirm password"
 

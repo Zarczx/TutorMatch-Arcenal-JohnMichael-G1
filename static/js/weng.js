@@ -358,29 +358,37 @@
   setSound(soundOn);
   setHidden(isHidden());
 
-  /* ---------------- Voice ---------------- */
-  const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
-  let voice = null;
-  const pickVoice = () => {
-    if (!synth) return;
-    const all = synth.getVoices().filter((v) => /^en[-_]/i.test(v.lang) || v.lang === 'en');
-    voice = ['Google US English', 'Samantha', 'Microsoft Aria', 'Microsoft Jenny', 'Karen', 'Daniel']
-      .map((n) => all.find((v) => v.name.includes(n))).find(Boolean) || all.find((v) => v.localService) || all[0] || null;
+  /* ---------------- Voice ----------------
+     Every tour line is a recorded clip in static/audio/weng/, named by voiceId(text).
+     After changing a line's text, record it again: scripts/weng_voice.py lists the clips
+     that are missing. A line without a clip is shown silently. */
+  const voiceBase = root.dataset.voice || '';
+  const voiceId = (text) => {
+    let h = 0x811c9dc5;
+    for (const ch of text) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, '0');
   };
-  if (synth) { pickVoice(); synth.addEventListener && synth.addEventListener('voiceschanged', pickVoice); }
-  const hush = () => { if (synth) synth.cancel(); };
+  const clipUrl = (text) => `${voiceBase}${voiceId(text)}.mp3`;
+  const clip = typeof Audio === 'function' ? new Audio() : null;
+  const early = typeof Audio === 'function' ? new Audio() : null;
+  if (clip) clip.preload = 'auto';
+  if (early) early.preload = 'auto';
+  let afterClip = null;
+  const finishClip = () => { const f = afterClip; afterClip = null; if (f) f(); };
+  if (clip) { clip.addEventListener('ended', finishClip); clip.addEventListener('error', finishClip); }
+  const hush = () => { if (clip && !clip.paused) clip.pause(); finishClip(); };
   const say = (text, done) => {
-    if (!synth || !soundOn) return false;
-    hush();
-    const u = new SpeechSynthesisUtterance(text);
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : 'en-US';
-    u.rate = 1.03;
-    u.pitch = 1.15;
-    u.onend = u.onerror = done;
-    synth.speak(u);
+    if (!clip || !voiceBase || !soundOn) return false;
+    afterClip = null;
+    if (!clip.paused) clip.pause();
+    afterClip = done;
+    clip.src = clipUrl(text);
+    const playing = clip.play();
+    if (playing && playing.catch) playing.catch(finishClip);
     return true;
   };
+  /* Load the next line while this one plays, so there is no gap on slow phones. */
+  const warm = (text) => { if (early && voiceBase && soundOn && text) early.src = clipUrl(text); };
 
   /* ---------------- Tour ---------------- */
   const spot = $('[data-tour-spot]', layer);
@@ -488,6 +496,7 @@
     setTimeout(onMove, 450);
     setTimeout(onMove, 1000);
     typeOut(s.text);
+    if (steps[i + 1]) warm(steps[i + 1].text);
   };
 
   const keys = (e) => {

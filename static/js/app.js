@@ -153,6 +153,18 @@
     }
   }
 
+  /* ---------- Tile backgrounds pause when off-screen or when the tab is hidden ---------- */
+  const tiles = [...document.querySelectorAll('[data-tiles]')];
+  if (tiles.length) {
+    const seen = new Map();
+    const sync = () => tiles.forEach(t => t.classList.toggle('paused', document.hidden || !seen.get(t)));
+    if ('IntersectionObserver' in window) {
+      const to = new IntersectionObserver(es => { es.forEach(e => seen.set(e.target, e.isIntersecting)); sync(); });
+      tiles.forEach(t => to.observe(t));
+    } else tiles.forEach(t => seen.set(t, true));
+    document.addEventListener('visibilitychange', sync);
+  }
+
   /* ---------- Reveal on scroll and count-up numbers ---------- */
   const io = 'IntersectionObserver' in window && !reduce
     ? new IntersectionObserver(entries => entries.forEach(e => {

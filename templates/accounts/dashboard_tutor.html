@@ -5,7 +5,7 @@
   <div><h1>Hi, {{ user.first_name|default:user.username }}</h1>
     <p>{% if stats.pending %}{{ stats.pending }} request{{ stats.pending|pluralize }} waiting for your reply.{% elif to_log %}{{ to_log|length }} completed session{{ to_log|length|pluralize }} still need{{ to_log|length|pluralize:"s," }} a progress log.{% else %}You’re all caught up. Keep your availability current so students can book you.{% endif %}</p>
     <div class="btn-row"><a class="btn" href="{% url 'booking_list' %}?status=pending">Review requests</a><a class="btn on-dark secondary" href="{% url 'availability' %}">Edit availability</a></div></div>
-  <img src="{% static 'img/owl.png' %}" alt="">
+  <img src="{% static 'img/owl.webp' %}" alt="" width="366" height="386">
 </section>
 
 <div class="stats">

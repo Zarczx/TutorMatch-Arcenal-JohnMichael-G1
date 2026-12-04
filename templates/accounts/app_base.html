@@ -4,7 +4,7 @@
 {% with page=request.resolver_match.url_name %}
 <div class="app">
   <nav class="side" aria-label="Main">
-    <a class="logo" href="{% url 'landing' %}"><img src="{% static 'img/head.png' %}" alt="" width="36" height="36"><span>TutorMatch</span></a>
+    <a class="logo" href="{% url 'landing' %}"><img src="{% static 'img/head-96.webp' %}" alt="" width="36" height="36"><span>TutorMatch</span></a>
     <div class="nav-list" data-nav-list>
     <a class="nav{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} on{% endif %}" href="{% url 'dashboard' %}" data-tour="nav-dashboard"{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Dashboard</a>
     {% if user.role == 'tutor' %}

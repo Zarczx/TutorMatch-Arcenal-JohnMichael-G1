@@ -1,128 +1,165 @@
 {% extends 'base.html' %}{% load static %}
 {% block title %}TutorMatch · Peer tutoring for CIT-U students{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'css/landing.css' %}">{% endblock %}
+{% block head %}
+<script>
+/* Play the intro once per browser session, never with reduced motion. Decided before paint so nothing flashes. */
+(function(){try{if(!sessionStorage.getItem('tm-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('intro')}}catch(e){}})();
+</script>
+<link rel="preload" as="image" href="{% static 'img/owl.webp' %}" type="image/webp">
+<link rel="stylesheet" href="{% static 'css/landing.css' %}">
+{% endblock %}
+{% block body_class %}landing{% endblock %}
 {% block body %}
-<header class="lnav" data-nav>
-  <a class="logo" href="#top"><img src="{% static 'img/head.png' %}" alt="">TutorMatch</a>
-  <nav class="lnav-links" aria-label="Sections"><a href="#how">How it works</a><a href="#progress">Progress</a><a href="#join">Get started</a></nav>
-  <div class="lnav-cta">{% if user.is_authenticated %}<a class="btn sm gold" href="{% url 'dashboard' %}">My dashboard</a>{% else %}<a class="lnav-login" href="{% url 'login' %}">Log in</a><a class="btn sm gold" href="{% url 'register' %}">Create account</a>{% endif %}</div>
-</header>
-
-<main id="top">
-<section class="hero">
-  <div class="hero-grid" aria-hidden="true"></div>
-  <div class="hero-copy">
-    <h1 class="split" data-split>Learn from a classmate who’s been there.</h1>
-    <p class="hero-lead" data-hero-in style="--d:6">TutorMatch connects CIT-U students with peer tutors by subject. Book a session, get confirmed by email, and see your understanding grow after every meeting.</p>
-    <div class="hero-cta" data-hero-in style="--d:8">
-      <a class="btn gold" href="{% url 'register' %}?role=student">Find a tutor</a>
-      <a class="btn ghost-light" href="{% url 'register' %}?role=tutor">Become a tutor</a>
-    </div>
-    <dl class="hero-facts" data-hero-in style="--d:10">
-      <div><dt>Peer tutors</dt><dd>{{ tutor_count }}</dd></div>
-      <div><dt>Subjects</dt><dd>{{ subject_names|length }}</dd></div>
-      <div><dt>Sessions completed</dt><dd>{{ session_count }}</dd></div>
-    </dl>
+<div class="intro-overlay" data-intro aria-hidden="true">
+  <div class="intro-half top"></div><div class="intro-half bottom"></div>
+  <div class="intro-floor"></div>
+  <div class="intro-mark">
+    <img src="{% static 'img/head-96.webp' %}" alt="" width="96" height="96">
+    <span class="intro-word">{% for ch in "TutorMatch" %}<span style="--i:{{ forloop.counter0 }}">{{ ch }}</span>{% endfor %}</span>
+    <span class="intro-line"></span>
   </div>
+  <p class="intro-skip">Click or press any key to skip</p>
+</div>
 
-  <div class="stage" data-stage aria-hidden="true">
-    <div class="stage-inner" data-stage-inner>
-      <div class="layer owl-layer" style="--z:40px"><img class="owl" src="{% static 'img/owl.png' %}" alt=""><span class="gnd"></span></div>
-      <div class="layer card c-tutor" style="--z:110px" data-drift="-0.12">
-        <div class="mini-head"><span class="mini-av">CR</span><div><b>Carlo Reyes</b><small>Data Structures, Algorithms</small></div></div>
-        <div class="mini-row"><span class="stars" style="--r:4.9"></span><span>4.9</span><span class="mini-price">₱150/hr</span></div>
-        <div class="days mini-days"><span class="on">Mo</span><span>Tu</span><span class="on">We</span><span>Th</span><span class="on">Fr</span><span class="on">Sa</span><span>Su</span></div>
+<header class="lnav" data-nav>
+  <a class="logo" href="#top" aria-label="TutorMatch, back to top"><img src="{% static 'img/head-96.webp' %}" alt="" width="36" height="36">TutorMatch</a>
+  <nav class="lnav-links" aria-label="Sections" data-spy-nav>
+    <span class="lnav-hl" aria-hidden="true" data-hl></span>
+    <a href="#how" data-spy="how">How it works</a><a href="#progress" data-spy="progress">Progress</a><a href="#join" data-spy="join">Get started</a>
+  </nav>
+  <div class="lnav-cta">
+    {% include 'partials/theme_toggle.html' %}
+    {% if user.is_authenticated %}<a class="btn sm" href="{% url 'dashboard' %}">My dashboard</a>
+    {% else %}<a class="btn sm secondary lnav-login" href="{% url 'login' %}">Log in</a><a class="btn sm accent" href="{% url 'register' %}" data-tour="land-create">Create account</a>{% endif %}
+    <button class="icon-btn lnav-menu" type="button" aria-expanded="false" aria-controls="lnav-sheet" aria-label="Open menu" data-menu>
+      <svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<div class="lnav-sheet" id="lnav-sheet" hidden data-sheet>
+  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#progress">Progress</a><a href="#join">Get started</a></nav>
+  <div class="sheet-cta">{% if user.is_authenticated %}<a class="btn block" href="{% url 'dashboard' %}">My dashboard</a>{% else %}<a class="btn block secondary" href="{% url 'login' %}">Log in</a><a class="btn block accent" href="{% url 'register' %}">Create account</a>{% endif %}</div>
+</div>
+
+<nav class="deck-dots" aria-label="Slides" data-dots>
+  <a href="#top" data-dot="top" aria-label="Top"></a><a href="#how" data-dot="how" aria-label="How it works"></a><a href="#progress" data-dot="progress" aria-label="Progress"></a><a href="#join" data-dot="join" aria-label="Get started"></a>
+</nav>
+
+<main id="main" class="deck" tabindex="-1">
+<section class="slide hero" id="top" data-slide>
+  <div class="slide-in">
+  {% include 'partials/tile_background.html' %}
+  <div class="hero-grid">
+    <div class="hero-copy" data-tour="land-hero">
+      <h1 data-words>Learn from a classmate who’s been there.</h1>
+      <p class="hero-lead" data-hero-in>TutorMatch connects CIT-U students with peer tutors by subject. Book a session, get confirmed by email, and see your understanding grow after every meeting.</p>
+      <div class="hero-cta" data-hero-in data-tour="land-roles">
+        <a class="btn accent" href="{% url 'register' %}?role=student">Find a tutor</a>
+        <a class="btn secondary" href="{% url 'register' %}?role=tutor">Become a tutor</a>
       </div>
-      <div class="layer card c-confirm" style="--z:150px" data-drift="0.1">
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="owl-wrap"><img class="owl" src="{% static 'img/owl.webp' %}" alt="" width="366" height="386" fetchpriority="high"><span class="gnd"></span></div>
+      <div class="hcard c-tutor">
+        <div class="mini-head"><span class="avatar xs">CR</span><div><b>Carlo Reyes</b><small>Data Structures, Algorithms</small></div></div>
+        <div class="mini-row"><span class="stars" style="--r:4.9;--size:14px"></span><span>4.9</span><span class="mini-price">₱150/hour</span></div>
+        <div class="days"><span class="on">Mo</span><span>Tu</span><span class="on">We</span><span>Th</span><span class="on">Fr</span><span class="on">Sa</span><span>Su</span></div>
+      </div>
+      <div class="hcard c-confirm">
         <span class="mini-icon"><svg class="i"><use href="#i-check"/></svg></span>
         <div><b>Session confirmed</b><small>Saturday, 2:00 PM. Check your email.</small></div>
       </div>
-      <div class="layer card c-progress" style="--z:90px" data-drift="0.18">
+      <div class="hcard c-progress">
         <b>Recursion</b><small>Understanding, out of 10</small>
         <div class="mini-bars"><span style="--h:40%" class="before"></span><span style="--h:80%"></span></div>
         <div class="mini-lbl"><span>Before 4</span><span>After 8</span></div>
       </div>
     </div>
   </div>
-  <a class="scroll-cue" href="#how"><span>Scroll</span><i></i></a>
+  </div>
 </section>
 
-<section class="how" id="how" data-hscroll>
-  <div class="how-sticky">
-    <div class="how-head">
-      <h2>From “who do I ask?” to a logged session</h2>
+<section class="slide how" id="how" data-slide>
+  <div class="slide-in">
+    <div class="slide-head">
+      <h2 data-tilt-in>From “who do I ask?” to a logged session</h2>
       <p>Five steps, all in one place instead of a dozen group chats.</p>
-      <div class="how-progress" aria-hidden="true"><i data-hprogress></i></div>
     </div>
-    <ol class="how-track" data-htrack>
-      <li class="step">
-        <span class="step-n">1</span><h3>Search by subject</h3><p>Filter tutors by subject, day, rate and rating. Every rating comes from a real, completed session.</p>
+    <ol class="steps" data-steps>
+      <li class="step"><span class="step-n">1</span><h3>Search by subject</h3><p>Filter tutors by subject, day, rate and rating. Every rating comes from a completed session.</p>
         <div class="mock"><div class="mock-search"><svg class="i"><use href="#i-search"/></svg>Data Structures</div>
-          <div class="mock-line"><b>Carlo R.</b><span class="stars" style="--r:4.9"></span></div><div class="mock-line"><b>Ana L.</b><span class="stars" style="--r:4.7"></span></div><div class="mock-line"><b>Ben T.</b><span class="stars" style="--r:4.5"></span></div></div>
-      </li>
-      <li class="step">
-        <span class="step-n">2</span><h3>Pick a time that works</h3><p>Tutors publish weekly availability. Choose a free slot and TutorMatch fills in the next matching date.</p>
-        <div class="mock"><div class="mock-slots"><span>Mon 1:00</span><span class="on">Wed 3:00</span><span>Sat 9:00</span><span>Sat 2:00</span></div><div class="mock-cta">Send request</div></div>
-      </li>
-      <li class="step">
-        <span class="step-n">3</span><h3>Get confirmed</h3><p>Your tutor confirms or declines. Both of you get an email and an in-app notice. No double bookings.</p>
-        <div class="mock"><div class="mock-note"><span class="mini-icon"><svg class="i"><use href="#i-bell"/></svg></span><div><b>Session confirmed</b><small>Wed, 3:00 PM with Carlo</small></div></div><div class="mock-note dim"><span class="mini-icon"><svg class="i"><use href="#i-bell"/></svg></span><div><b>New session request</b><small>Maria asked for Calculus</small></div></div></div>
-      </li>
-      <li class="step">
-        <span class="step-n">4</span><h3>Track what you learned</h3><p>After the session, your tutor logs the topics covered and your understanding before and after.</p>
-        <div class="mock"><div class="mock-meter"><span>Before</span><i style="--v:40%" class="g"></i><b>4</b></div><div class="mock-meter"><span>After</span><i style="--v:80%"></i><b>8</b></div><p class="mock-topics">Linked lists, stacks, recursion basics</p></div>
-      </li>
-      <li class="step">
-        <span class="step-n">5</span><h3>Rate your tutor</h3><p>Leave a one to five star rating and a short review. Good tutors build a reputation that speaks for them.</p>
-        <div class="mock"><span class="stars lg" style="--r:5"></span><p class="mock-quote">Explained recursion with a stack of cups. It finally clicked.</p></div>
-      </li>
+          <div class="mock-line"><b>Carlo R.</b><span class="stars" style="--r:4.9;--size:12px"></span></div><div class="mock-line"><b>Ana L.</b><span class="stars" style="--r:4.7;--size:12px"></span></div></div></li>
+      <li class="step"><span class="step-n">2</span><h3>Pick a time</h3><p>Tutors publish weekly availability. Choose a free slot and the next matching date fills in.</p>
+        <div class="mock"><div class="mock-slots"><span>Mon 1:00</span><span class="on">Wed 3:00</span><span>Sat 9:00</span><span>Sat 2:00</span></div></div></li>
+      <li class="step"><span class="step-n">3</span><h3>Get confirmed</h3><p>Your tutor confirms or declines. You both get an email and an in-app notice.</p>
+        <div class="mock"><div class="mock-note"><span class="mini-icon"><svg class="i"><use href="#i-bell"/></svg></span><div><b>Session confirmed</b><small>Wed, 3:00 PM with Carlo</small></div></div></div></li>
+      <li class="step"><span class="step-n">4</span><h3>Track what you learned</h3><p>Your tutor logs the topics covered and your understanding before and after.</p>
+        <div class="mock"><div class="mock-meter"><span>Before</span><i style="--v:40%" class="g"></i><b>4</b></div><div class="mock-meter"><span>After</span><i style="--v:80%"></i><b>8</b></div></div></li>
+      <li class="step"><span class="step-n">5</span><h3>Rate your tutor</h3><p>Leave a one to five star rating and a short review for the next student.</p>
+        <div class="mock"><span class="stars" style="--r:5;--size:18px"></span><p class="mock-quote">Explained recursion with a stack of cups. It finally clicked.</p></div></li>
     </ol>
   </div>
 </section>
 
-<section class="progress-story" id="progress">
-  <div class="ps-copy" data-reveal>
-    <h2>See the difference each session makes</h2>
-    <p>Every logged session adds to your progress report: understanding before and after, per subject, over time. Tutors see the same numbers as a performance report, so the good ones stand out.</p>
-    <ul class="ps-points">
-      <li><svg class="i"><use href="#i-trend"/></svg>Student progress report by subject</li>
-      <li><svg class="i"><use href="#i-star"/></svg>Tutor ratings and written reviews</li>
-      <li><svg class="i"><use href="#i-chart"/></svg>Sessions per subject across the campus</li>
-    </ul>
-  </div>
-  <div class="ps-chart" data-reveal data-tilt="4" aria-label="Example progress report">
-    <div class="ps-head"><b>Maria’s progress</b><span class="legend"><span><i style="background:var(--gold)"></i>Before</span><span><i style="background:var(--brand)"></i>After</span></span></div>
-    <div class="ps-cols">
-      <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:30%"></span><span class="a" style="--h:60%"></span></div><small>Programming</small></div>
-      <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:40%"></span><span class="a" style="--h:80%"></span></div><small>Data Structures</small></div>
-      <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:50%"></span><span class="a" style="--h:70%"></span></div><small>Discrete Math</small></div>
-      <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:20%"></span><span class="a" style="--h:60%"></span></div><small>Calculus</small></div>
+<section class="slide progress-story" id="progress" data-slide>
+  <div class="slide-in">
+    <div class="ps-grid">
+      <div class="ps-copy">
+        <h2 data-tilt-in>See the difference each session makes</h2>
+        <p>Every logged session adds to your progress report: understanding before and after, per subject, over time. Tutors see the same numbers as a performance report.</p>
+        <ul class="ps-points">
+          <li><svg class="i" aria-hidden="true"><use href="#i-trend"/></svg>Progress report by subject</li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Tutor ratings and written reviews</li>
+          <li><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>Sessions per subject across the campus</li>
+        </ul>
+      </div>
+      <figure class="ps-chart" data-ps-chart>
+        <figcaption class="ps-head"><b>Maria’s progress</b><span class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></span></figcaption>
+        <div class="ps-cols" role="img" aria-label="Understanding before and after, out of 10: Programming 3 to 6, Data Structures 4 to 8, Discrete Math 5 to 7, Calculus 2 to 6">
+          <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:30%"></span><span class="a" style="--h:60%"></span></div><small>Programming</small></div>
+          <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:40%"></span><span class="a" style="--h:80%"></span></div><small>Data Structures</small></div>
+          <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:50%"></span><span class="a" style="--h:70%"></span></div><small>Discrete Math</small></div>
+          <div class="ps-col"><div class="ps-bars"><span class="b" style="--h:20%"></span><span class="a" style="--h:60%"></span></div><small>Calculus</small></div>
+        </div>
+        <div class="ps-foot"><span>Average gain</span><b data-gain="3.3">+3.3</b></div>
+      </figure>
     </div>
-    <div class="ps-foot"><span>Average gain</span><b>+3.3</b></div>
   </div>
 </section>
 
-<section class="join" id="join">
-  <h2 data-reveal>Which one are you?</h2>
-  <p class="join-lead" data-reveal>Create your account in under a minute. You can update your profile any time.</p>
-  <div class="join-grid">
-    <a class="role-card" href="{% url 'register' %}?role=student" data-tilt="6" data-reveal>
-      <span class="role-icon"><svg class="i"><use href="#i-book"/></svg></span>
-      <h3>I’m a learner</h3><p>Find a tutor for the subject you’re stuck on, book a session, and track your progress.</p>
-      <span class="role-go">Find a tutor</span>
-    </a>
-    <a class="role-card dark" href="{% url 'register' %}?role=tutor" data-tilt="6" data-reveal style="--d:1">
-      <span class="role-icon"><svg class="i"><use href="#i-star"/></svg></span>
-      <h3>I want to tutor</h3><p>Share what you’re good at, set your weekly availability, and build a rating that shows it.</p>
-      <span class="role-go">Become a tutor</span>
-    </a>
+<section class="slide join" id="join" data-slide>
+  <div class="slide-in">
+    <div class="slide-head center">
+      <h2 data-tilt-in>Which one are you?</h2>
+      <p>Create your account in under a minute. You can update your profile any time.</p>
+    </div>
+    <div class="join-grid">
+      <a class="role-card" href="{% url 'register' %}?role=student">
+        <span class="role-icon"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg></span>
+        <h3>I’m a learner</h3><p>Find a tutor for the subject you’re stuck on, book a session, and track your progress.</p>
+        <span class="btn accent role-go">Find a tutor</span>
+      </a>
+      <a class="role-card" href="{% url 'register' %}?role=tutor">
+        <span class="role-icon"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg></span>
+        <h3>I want to tutor</h3><p>Share what you’re good at, set your weekly availability, and build a rating that shows it.</p>
+        <span class="btn secondary role-go">Become a tutor</span>
+      </a>
+    </div>
   </div>
 </section>
 </main>
 
 <footer class="lfoot">
-  <a class="logo" href="#top"><img src="{% static 'img/head.png' %}" alt="">TutorMatch</a>
-  <p>Peer tutoring for CIT-U students and tutors. Payments are settled directly between student and tutor.</p>
+  <div class="lfoot-in">
+    <div class="lfoot-brand"><a class="logo" href="#top"><img src="{% static 'img/head-96.webp' %}" alt="" width="36" height="36" loading="lazy">TutorMatch</a>
+      <p>Peer tutoring for CIT-U students. Payments are settled directly between student and tutor.</p></div>
+    <nav class="lfoot-links" aria-label="Footer"><a href="#how">How it works</a><a href="{% url 'login' %}">Log in</a><a href="{% url 'register' %}">Create account</a></nav>
+    <div class="lfoot-bottom"><small>© {% now "Y" %} TutorMatch, Cebu Institute of Technology – University</small>{% include 'partials/theme_toggle.html' %}</div>
+  </div>
 </footer>
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/landing.js' %}"></script>{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/gsap.min.js' %}" defer></script>
+<script src="{% static 'vendor/ScrollTrigger.min.js' %}" defer></script>
+<script src="{% static 'js/landing.js' %}" defer></script>
+{% endblock %}

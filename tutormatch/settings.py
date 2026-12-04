@@ -52,6 +52,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.AccountGateMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -147,11 +148,23 @@ LOGGING = {
     "loggers": {"django": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"), "propagate": False}},
 }
 
-# Email notifications (SDD F-09). Prints to the console unless SMTP settings are given in .env.
-EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+# Email notifications (SDD F-09). Prints to the console unless an email service is configured.
+# Render's free plan blocks outbound SMTP, so the deployed site sends through Brevo's HTTP API when
+# BREVO_API_KEY is set. SMTP settings still work on hosts that allow it.
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+EMAIL_BACKEND = os.getenv("EMAIL_BACKEND") or ("tutormatch.email_backends.BrevoEmailBackend" if BREVO_API_KEY
+                                              else "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() == "true"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "TutorMatch <no-reply@tutormatch.local>")
+
+# Sign-up rules: only these email domains (exact match, no subdomains). Staff accounts are exempt.
+ALLOWED_EMAIL_DOMAINS = env_list("ALLOWED_EMAIL_DOMAINS", "cit.edu")
+# New accounts must confirm their email before they can use the app. Turn off only if no email service is set up.
+REQUIRE_EMAIL_VERIFICATION = env_bool("REQUIRE_EMAIL_VERIFICATION", True)
+EMAIL_VERIFY_MAX_AGE = 24 * 60 * 60  # seconds a verification link stays valid
+EMAIL_VERIFY_RESEND_SECONDS = 60
+EMAIL_VERIFY_MAX_PER_HOUR = 5

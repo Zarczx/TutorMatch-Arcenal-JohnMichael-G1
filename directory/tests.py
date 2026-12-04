@@ -14,9 +14,9 @@ PW = "Tut0rMatch#2026"
 
 class AvailabilityTests(TestCase):
     def setUp(self):
-        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", first_name="Carlo")
-        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, role="tutor", first_name="Ana")
-        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, role="student", first_name="Maria")
+        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", first_name="Carlo")
+        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, email_verified=True, role="tutor", first_name="Ana")
+        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student", first_name="Maria")
 
     def add(self, **over):
         data = dict(day_of_week=1, start_time="13:00", end_time="15:00")
@@ -61,9 +61,9 @@ class AvailabilityTests(TestCase):
 
 class SearchTests(TestCase):
     def setUp(self):
-        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, role="student")
-        self.cheap = User.objects.create_user("ben", "ben@cit.edu", PW, role="tutor", first_name="Ben", hourly_rate=100)
-        self.pricey = User.objects.create_user("lea", "lea@cit.edu", PW, role="tutor", first_name="Lea", hourly_rate=200)
+        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student")
+        self.cheap = User.objects.create_user("ben", "ben@cit.edu", PW, email_verified=True, role="tutor", first_name="Ben", hourly_rate=100)
+        self.pricey = User.objects.create_user("lea", "lea@cit.edu", PW, email_verified=True, role="tutor", first_name="Lea", hourly_rate=200)
         math = Subject.objects.create(name="Math")
         math.tutors.add(self.cheap, self.pricey)
         AvailabilitySlot.objects.create(tutor=self.pricey, day_of_week=6, start_time=time(9), end_time=time(12))

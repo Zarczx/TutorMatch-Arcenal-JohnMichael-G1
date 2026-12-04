@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
-from accounts.models import User
+from accounts.models import User, bookable_tutors
 
 from . import notify
 from .forms import BookingForm, ReviewForm, SessionLogForm
@@ -19,7 +19,9 @@ S = Booking.Status
 @role_required("student")
 def booking_create(request, tutor_id):
     """CREATE: a student requests a session with a tutor."""
-    tutor = get_object_or_404(User, pk=tutor_id, role="tutor", is_active=True)
+    if request.user.needs_verification:  # also enforced by the account gate middleware
+        return redirect("verify_email")
+    tutor = get_object_or_404(bookable_tutors(), pk=tutor_id)
     if not tutor.teaches.exists():
         messages.error(request, "This tutor hasn’t listed any subjects yet.")
         return redirect("tutor_list")

@@ -50,3 +50,15 @@
   .box form .row{grid-template-columns:1fr;gap:0}
 }
 @media (max-width:420px){.roles{grid-template-columns:1fr 1fr}.roles label span{display:none}}
+
+/* Check your email */
+.mail-mark{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--teal-soft);color:var(--teal);margin-bottom:var(--s-4)}
+.mail-mark .i{width:28px;height:28px}
+.addr{color:var(--text);word-break:break-all}
+.verify-steps{font-size:var(--fs-14);color:var(--muted)}
+.change-email{margin-top:var(--s-4);border-top:1px solid var(--border);padding-top:var(--s-4)}
+.change-email summary{cursor:pointer;font-weight:600;font-size:var(--fs-14);color:var(--teal)}
+.change-email form{margin-top:var(--s-4)}
+form.inline{display:inline}
+.linkish{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--teal);cursor:pointer}
+.linkish:hover{text-decoration:underline}

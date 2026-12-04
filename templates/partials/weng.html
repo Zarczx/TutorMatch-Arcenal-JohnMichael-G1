@@ -1,7 +1,7 @@
 {% load static %}<link rel="stylesheet" href="{% static 'css/weng.css' %}">
 <div class="weng" data-weng data-voice="{% get_static_prefix %}audio/weng/" hidden>
   <div class="weng-hint" data-weng-hint hidden role="status">
-    <span>Not sure what to do? Click me.</span>
+    <span>Don’t know what to do? Click me!</span>
     <button type="button" class="weng-x" data-weng-hint-close aria-label="Close tip"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
 
@@ -13,7 +13,7 @@
     </div>
     <div class="weng-view" data-view="home">
       <button type="button" class="weng-opt" data-weng-action="page"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span><b>Show me around this page</b><small>A short guided tour of what’s here</small></span></button>
-      {% if user.is_authenticated %}<button type="button" class="weng-opt" data-weng-action="full"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span><b>Full tour</b><small data-full-desc>Every page, one after another</small></span></button>{% endif %}
+      {% if user.is_authenticated and not on_landing %}<button type="button" class="weng-opt" data-weng-action="full"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span><b>Full tour</b><small data-full-desc>Every page, one after another</small></span></button>{% endif %}
       <button type="button" class="weng-opt" data-weng-action="ask"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span><b>Common questions</b><small>Booking, rates, accounts and more</small></span></button>
       <div class="weng-foot">
         <button type="button" class="weng-link" data-weng-action="sound" aria-pressed="true"><span data-sound-label>Sound on</span></button>

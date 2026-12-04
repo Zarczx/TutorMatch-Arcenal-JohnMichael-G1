@@ -16,6 +16,7 @@
 
 .weng-hint{position:relative;display:flex;align-items:center;gap:var(--s-2);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r-card) var(--r-card) 4px var(--r-card);padding:var(--s-2) var(--s-2) var(--s-2) var(--s-4);box-shadow:var(--shadow-2);font-size:var(--fs-14);font-weight:500;animation:weng-pop .35s var(--ease)}
 .weng-hint[hidden]{display:none}
+.weng-hint>span{cursor:pointer}
 @keyframes weng-pop{from{opacity:0;transform:translateY(8px) scale(.96)}}
 
 .weng-menu{width:min(360px,calc(100vw - 32px));max-height:min(560px,calc(100vh - 120px));overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--r-panel);box-shadow:var(--shadow-3);padding:var(--s-4);transform-origin:100% 100%;animation:weng-pop .25s var(--ease)}

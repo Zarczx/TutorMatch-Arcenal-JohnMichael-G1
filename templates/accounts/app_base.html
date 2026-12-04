@@ -1,27 +1,34 @@
 {% extends 'base.html' %}{% load static %}
+{% block body_class %}in-app{% endblock %}
 {% block body %}
 {% with page=request.resolver_match.url_name %}
 <div class="app">
   <nav class="side" aria-label="Main">
-    <a class="logo" href="{% url 'landing' %}"><img src="{% static 'img/head.png' %}" alt=""><span>TutorMatch</span></a>
-    <a class="nav{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} on{% endif %}" href="{% url 'dashboard' %}"{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Dashboard</a>
+    <a class="logo" href="{% url 'landing' %}"><img src="{% static 'img/head-96.webp' %}" alt="" width="36" height="36"><span>TutorMatch</span></a>
+    <div class="nav-list" data-nav-list>
+    <a class="nav{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} on{% endif %}" href="{% url 'dashboard' %}" data-tour="nav-dashboard"{% if page == 'student_dashboard' or page == 'tutor_dashboard' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Dashboard</a>
     {% if user.role == 'tutor' %}
-    <a class="nav{% if page == 'booking_list' or page == 'session_log' %} on{% endif %}" href="{% url 'booking_list' %}"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Booking requests</a>
-    <a class="nav{% if page == 'availability' %} on{% endif %}" href="{% url 'availability' %}"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Availability</a>
-    <a class="nav{% if page == 'my_subjects' %} on{% endif %}" href="{% url 'my_subjects' %}"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>My subjects</a>
-    <a class="nav{% if page == 'tutor_detail' %} on{% endif %}" href="{% url 'tutor_detail' user.pk %}"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Public profile</a>
+    <a class="nav{% if page == 'booking_list' or page == 'session_log' %} on{% endif %}" href="{% url 'booking_list' %}" data-tour="nav-bookings"{% if page == 'booking_list' or page == 'session_log' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>Booking requests</a>
+    <a class="nav{% if page == 'availability' %} on{% endif %}" href="{% url 'availability' %}" data-tour="nav-availability"{% if page == 'availability' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Availability</a>
+    <a class="nav{% if page == 'my_subjects' %} on{% endif %}" href="{% url 'my_subjects' %}" data-tour="nav-subjects"{% if page == 'my_subjects' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>My subjects</a>
+    <a class="nav{% if page == 'tutor_detail' %} on{% endif %}" href="{% url 'tutor_detail' user.pk %}" data-tour="nav-public"{% if page == 'tutor_detail' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-star"/></svg>Public profile</a>
     {% else %}
-    <a class="nav{% if page == 'tutor_list' or page == 'tutor_detail' or page == 'booking_create' %} on{% endif %}" href="{% url 'tutor_list' %}"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Find tutors</a>
-    <a class="nav{% if page == 'booking_list' or page == 'booking_update' or page == 'booking_delete' or page == 'review_create' %} on{% endif %}" href="{% url 'booking_list' %}"><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>My bookings</a>
-    <a class="nav{% if page == 'progress' %} on{% endif %}" href="{% url 'progress' %}"><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>My progress</a>
+    <a class="nav{% if page == 'tutor_list' or page == 'tutor_detail' or page == 'booking_create' %} on{% endif %}" href="{% url 'tutor_list' %}" data-tour="nav-tutors"{% if page == 'tutor_list' or page == 'tutor_detail' or page == 'booking_create' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-search"/></svg>Find tutors</a>
+    <a class="nav{% if page == 'booking_list' or page == 'booking_update' or page == 'booking_delete' or page == 'review_create' %} on{% endif %}" href="{% url 'booking_list' %}" data-tour="nav-bookings"{% if page == 'booking_list' or page == 'booking_update' or page == 'booking_delete' or page == 'review_create' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-calendar"/></svg>My bookings</a>
+    <a class="nav{% if page == 'progress' %} on{% endif %}" href="{% url 'progress' %}" data-tour="nav-progress"{% if page == 'progress' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-chart"/></svg>My progress</a>
     {% endif %}
     <div class="nav-group">Account</div>
-    <a class="nav{% if page == 'notifications' %} on{% endif %}" href="{% url 'notifications' %}"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Notifications{% if unread_count %}<span class="badge" aria-label="{{ unread_count }} unread">{{ unread_count }}</span>{% endif %}</a>
-    <a class="nav{% if page == 'profile' or page == 'profile_edit' %} on{% endif %}" href="{% url 'profile' %}"><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>My profile</a>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="lo" type="submit"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Log out</button></form>
-    <div class="who">{% include 'partials/avatar.html' with u=user size='xs' %}<div><b>{{ user.full_name }}</b><span>{{ user.get_role_display }}</span></div></div>
+    <a class="nav{% if page == 'notifications' %} on{% endif %}" href="{% url 'notifications' %}" data-tour="nav-notifications"{% if page == 'notifications' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg>Notifications{% if unread_count %}<span class="badge" aria-label="{{ unread_count }} unread">{{ unread_count }}</span>{% endif %}</a>
+    <a class="nav{% if page == 'profile' or page == 'profile_edit' %} on{% endif %}" href="{% url 'profile' %}" data-tour="nav-profile"{% if page == 'profile' or page == 'profile_edit' %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-user"/></svg>My profile</a>
+    </div>
+    <div class="side-foot">
+      <div class="who">{% include 'partials/avatar.html' with u=user size='xs' %}<div><b>{{ user.full_name }}</b><span>{{ user.get_role_display }}</span></div>
+        {% include 'partials/theme_toggle.html' %}</div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="lo" type="submit"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Log out</button></form>
+    </div>
   </nav>
-  <main class="main" id="main">{% include 'partials/messages.html' %}{% block content %}{% endblock %}</main>
+  <main class="main" id="main" tabindex="-1"><div class="page">{% block content %}{% endblock %}</div></main>
 </div>
 {% endwith %}
 {% endblock %}
+{% block weng %}{% include 'partials/weng.html' %}{% endblock %}

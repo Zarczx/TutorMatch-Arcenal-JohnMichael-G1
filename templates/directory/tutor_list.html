@@ -3,25 +3,25 @@
 {% block content %}
 <div class="page-head"><div><h1>Find a tutor</h1><p class="sub">Search by subject, compare ratings and rates, then send a booking request.</p></div></div>
 <form method="get" class="filters" role="search">
-  <div class="search-wrap"><label for="f-q">Name or topic</label><div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="f-q" name="q" value="{{ q }}" placeholder="e.g. recursion, Carlo"></div></div>
-  <div><label for="f-subject">Subject</label><select id="f-subject" name="subject"><option value="">All subjects</option>
+  <div class="search-wrap" data-tour="search"><label for="f-q">Name or topic</label><div class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="f-q" name="q" value="{{ q }}" placeholder="e.g. recursion, Carlo"></div></div>
+  <div data-tour="f-subject"><label for="f-subject">Subject</label><select id="f-subject" name="subject"><option value="">All subjects</option>
     {% for s in subjects %}<option value="{{ s.pk }}" {% if subject_id == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></div>
-  <div><label for="f-day">Available on</label><select id="f-day" name="day"><option value="">Any day</option>
+  <div data-tour="f-day"><label for="f-day">Available on</label><select id="f-day" name="day"><option value="">Any day</option>
     {% for value, label in days %}<option value="{{ value }}" {% if day == value|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-  <div><label for="f-rate">Max rate (₱)</label><input id="f-rate" name="max_rate" type="number" min="0" step="10" value="{{ max_rate }}" placeholder="Any"></div>
-  <div><label for="f-rating">Rating</label><select id="f-rating" name="min_rating"><option value="">Any rating</option>
+  <div data-tour="f-rate"><label for="f-rate">Max rate (₱)</label><input id="f-rate" name="max_rate" type="number" min="0" step="10" value="{{ max_rate }}" placeholder="Any"></div>
+  <div data-tour="f-rating"><label for="f-rating">Rating</label><select id="f-rating" name="min_rating"><option value="">Any rating</option>
     <option value="4.5" {% if min_rating == '4.5' %}selected{% endif %}>4.5 and up</option>
     <option value="4" {% if min_rating == '4' %}selected{% endif %}>4 and up</option>
     <option value="3" {% if min_rating == '3' %}selected{% endif %}>3 and up</option></select></div>
   <input type="hidden" name="sort" value="{{ sort }}">
-  <button class="btn sm" type="submit">Search</button>
+  <button class="btn" type="submit" data-tour="search-btn">Search</button>
 </form>
 <div class="result-bar">
   <p>{{ tutors|length }} tutor{{ tutors|length|pluralize }}{% if filtered %} match your filters. <a href="{% url 'tutor_list' %}">Clear filters</a>{% else %} available{% endif %}</p>
-  <nav class="sorts" aria-label="Sort tutors">{% for value, label in sorts %}<a class="{% if sort == value %}on{% endif %}" href="?q={{ q|urlencode }}&subject={{ subject_id }}&day={{ day }}&max_rate={{ max_rate }}&min_rating={{ min_rating }}&sort={{ value }}"{% if sort == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <nav data-tour="sorts" class="sorts" aria-label="Sort tutors">{% for value, label in sorts %}<a class="{% if sort == value %}on{% endif %}" href="?q={{ q|urlencode }}&subject={{ subject_id }}&day={{ day }}&max_rate={{ max_rate }}&min_rating={{ min_rating }}&sort={{ value }}"{% if sort == value %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 </div>
 {% if tutors %}
-<div class="tutor-grid">{% for t in tutors %}{% include 'partials/tutor_card.html' with reveal=True %}{% endfor %}</div>
+<div class="tutor-grid" data-tour="tutor-grid">{% for t in tutors %}{% include 'partials/tutor_card.html' with reveal=True %}{% endfor %}</div>
 {% else %}
 <div class="panel empty"><h3>No tutors match your search</h3><p>Try a different subject or keyword, or remove a filter.</p>{% if filtered %}<a class="btn sm" href="{% url 'tutor_list' %}">Clear filters</a>{% endif %}</div>
 {% endif %}

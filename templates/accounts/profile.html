@@ -1,7 +1,7 @@
-{% extends 'accounts/app_base.html' %}
+{% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}My profile · TutorMatch{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>My profile</h1><p class="sub">Only you can see your contact details.</p></div>{% if user.role == 'tutor' %}<a class="btn ghost" href="{% url 'tutor_detail' user.pk %}">View public profile</a>{% endif %}</div>
+<div class="page-head"><div><h1>My profile</h1><p class="sub">Only you can see your contact details.</p></div>{% if user.role == 'tutor' %}<a class="btn sm secondary" href="{% url 'tutor_detail' user.pk %}">View public profile</a>{% endif %}</div>
 
 <div class="profile-card" data-reveal>
   <div class="profile-head">
@@ -10,10 +10,10 @@
       <h2>{{ user.full_name }}</h2>
       <span class="pill">{{ user.get_role_display }}</span>
     </div>
-    <a class="btn sm profile-edit" href="{% url 'profile_edit' %}">Edit profile</a>
+    <a data-tour="edit-profile" class="btn sm profile-edit" href="{% url 'profile_edit' %}">Edit profile</a>
   </div>
 
-  <dl class="profile-grid">
+  <dl class="profile-grid" data-tour="details">
     <div><dt>Username</dt><dd>{{ user.username }}</dd></div>
     <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
     <div><dt>Contact number</dt><dd>{{ user.phone|default:"Not set" }}</dd></div>
@@ -25,4 +25,9 @@
     <div class="wide"><dt>Bio</dt><dd>{{ user.bio|default:"Not set" }}</dd></div>
   </dl>
 </div>
+<section class="panel weng-pref" data-reveal>
+  <img src="{% static 'img/head-96.webp' %}" alt="" width="56" height="56">
+  <div><h3>Weng, your guide</h3><p class="sub flush">Weng shows you around each page and answers common questions. You can hide him and bring him back here.</p></div>
+  <button class="btn sm secondary" type="button" data-weng-pref>Hide Weng</button>
+</section>
 {% endblock %}

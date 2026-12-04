@@ -1,17 +1,26 @@
 {% extends 'accounts/app_base.html' %}
-{% block title %}Bookings · TutorMatch{% endblock %}
+{% block title %}Bookings · TutorMatch{% if user.role == 'student' %}
+<dialog class="confirm" id="delete-dialog" aria-labelledby="delete-title">
+  <form method="post" action="">{% csrf_token %}
+    <h2 id="delete-title">Delete this booking?</h2>
+    <p data-confirm-text>This booking will be removed from your list. This can’t be undone.</p>
+    <div class="btn-row"><button class="btn sm secondary" type="button" data-cancel>Keep it</button><button class="btn sm danger" type="submit">Delete booking</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>{% if user.role == 'tutor' %}Booking requests{% else %}My bookings{% endif %}</h1>
   <p class="sub">{% if user.role == 'tutor' %}Confirm or decline sessions students request, then log how each one went.{% else %}Track your requests and sessions, and rate the ones you finished.{% endif %}</p></div>
   {% if user.role == 'student' %}<a class="btn sm" href="{% url 'tutor_list' %}">Book a new session</a>{% endif %}</div>
-<nav class="tabs" aria-label="Filter by status"><a href="{% url 'booking_list' %}" class="{% if not status %}on{% endif %}">All <small>{{ total }}</small></a>
+<nav class="tabs" aria-label="Filter by status" data-tour="booking-tabs"><a href="{% url 'booking_list' %}" class="{% if not status %}on{% endif %}">All <small>{{ total }}</small></a>
   {% for value, label, n in statuses %}<a href="?status={{ value }}" class="{% if status == value %}on{% endif %}">{{ label }} <small>{{ n }}</small></a>{% endfor %}</nav>
 {% for b in bookings %}
-<article class="panel booking" data-reveal style="--d:{{ forloop.counter0|add:0 }}">
+<article class="panel booking"{% if forloop.first %} data-tour="booking"{% endif %} data-reveal style="--d:{{ forloop.counter0|add:0 }}">
   <div class="datebox"><small>{{ b.date|date:"M" }}</small><b>{{ b.date|date:"j" }}</b></div>
   <div class="info">
     <h3>{{ b.subject.name }}</h3>
-    <p>{% if user.role == 'tutor' %}Student: {{ b.student.full_name }}{% else %}Tutor: <a href="{% url 'tutor_detail' b.tutor_id %}">{{ b.tutor.full_name }}</a>{% endif %}</p>
+    <p class="who-line">{% if user.role == 'tutor' %}{% include 'partials/avatar.html' with u=b.student size='xxs' %}{{ b.student.full_name }}{% else %}{% include 'partials/avatar.html' with u=b.tutor size='xxs' %}<a href="{% url 'tutor_detail' b.tutor_id %}">{{ b.tutor.full_name }}</a>{% endif %}</p>
     <p>{{ b.date|date:"D, M j, Y" }}, {{ b.start_time|time:"g:i A" }} to {{ b.end_time|time:"g:i A" }}</p>
     {% if b.notes %}<p class="notes">“{{ b.notes }}”</p>{% endif %}
     {% if b.log or b.review %}<div class="extra">
@@ -21,20 +30,20 @@
     </div>{% endif %}
   </div>
   <div class="b-side">
-    <span class="pill st-{{ b.status }}">{{ b.get_status_display }}</span>
-    <div class="b-actions">
+    <span class="pill st-{{ b.status }}"{% if forloop.first %} data-tour="status"{% endif %}>{{ b.get_status_display }}</span>
+    <div class="b-actions"{% if forloop.first %} data-tour="actions"{% endif %}>
     {% if user.role == 'tutor' %}
       {% if b.status == 'pending' %}
         <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="confirm"><button class="btn sm" type="submit">Confirm</button></form>
-        <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button class="btn ghost" type="submit">Decline</button></form>
+        <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button class="btn sm secondary" type="submit">Decline</button></form>
       {% endif %}
       {% if b.can_complete %}<form method="post" action="{% url 'booking_complete' b.pk %}">{% csrf_token %}<button class="btn sm" type="submit">Mark completed</button></form>{% endif %}
-      {% if b.status == 'completed' and not b.log %}<a class="btn sm gold" href="{% url 'session_log' b.pk %}">Log session</a>{% endif %}
+      {% if b.status == 'completed' and not b.log %}<a class="btn sm" href="{% url 'session_log' b.pk %}">Log session</a>{% endif %}
     {% else %}
-      {% if b.can_edit %}<a class="btn ghost" href="{% url 'booking_update' b.pk %}">Edit</a>{% endif %}
-      {% if b.can_cancel %}<form method="post" action="{% url 'booking_cancel' b.pk %}">{% csrf_token %}<button class="btn ghost" type="submit">Cancel</button></form>{% endif %}
-      {% if b.can_delete %}<a class="btn ghost danger" href="{% url 'booking_delete' b.pk %}">Delete</a>{% endif %}
-      {% if b.status == 'completed' and not b.review %}<a class="btn sm gold" href="{% url 'review_create' b.pk %}">Leave a review</a>{% endif %}
+      {% if b.can_edit %}<a class="btn sm secondary" href="{% url 'booking_update' b.pk %}">Edit</a>{% endif %}
+      {% if b.can_cancel %}<form method="post" action="{% url 'booking_cancel' b.pk %}">{% csrf_token %}<button class="btn sm secondary" type="submit">Cancel booking</button></form>{% endif %}
+      {% if b.can_delete %}<a class="btn sm ghost danger" href="{% url 'booking_delete' b.pk %}" data-confirm="delete-dialog" data-action="{% url 'booking_delete' b.pk %}" data-text="{{ b.subject.name }} with {{ b.tutor.full_name }} on {{ b.date|date:'D, M j' }} will be removed from your list. This can’t be undone.">Delete</a>{% endif %}
+      {% if b.status == 'completed' and not b.review %}<a class="btn sm" href="{% url 'review_create' b.pk %}">Leave a review</a>{% endif %}
     {% endif %}
     </div>
   </div>
@@ -42,4 +51,13 @@
 {% empty %}
 <div class="panel empty">{% if user.role == 'tutor' %}<h3>No requests yet</h3><p>Keep your subjects and availability up to date so students can find you.</p><a class="btn sm" href="{% url 'availability' %}">Edit availability</a>{% else %}<h3>No bookings yet</h3><p>Find a tutor to get started.</p><a class="btn sm" href="{% url 'tutor_list' %}">Find a tutor</a>{% endif %}</div>
 {% endfor %}
+{% if user.role == 'student' %}
+<dialog class="confirm" id="delete-dialog" aria-labelledby="delete-title">
+  <form method="post" action="">{% csrf_token %}
+    <h2 id="delete-title">Delete this booking?</h2>
+    <p data-confirm-text>This booking will be removed from your list. This can’t be undone.</p>
+    <div class="btn-row"><button class="btn sm secondary" type="button" data-cancel>Keep it</button><button class="btn sm danger" type="submit">Delete booking</button></div>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}

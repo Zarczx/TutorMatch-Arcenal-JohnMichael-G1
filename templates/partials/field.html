@@ -1,1 +1,1 @@
-<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="fe">{{ e }}</div>{% endfor %}
+<div class="field{% if f.errors %} has-error{% endif %}"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% if f.help_text %}<p class="help" id="{{ f.id_for_label }}-help">{{ f.help_text }}</p>{% endif %}{% for e in f.errors %}<p class="fe" id="{{ f.id_for_label }}-error">{{ e }}</p>{% endfor %}</div>

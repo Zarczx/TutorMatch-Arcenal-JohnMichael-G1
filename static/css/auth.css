@@ -1,0 +1,51 @@
+/* Log in and Create account. The owl panel stays put; the form card cross-fades between the two pages. */
+@view-transition{navigation:auto}
+.board{view-transition-name:auth-board}
+.box{view-transition-name:auth-card}
+::view-transition-old(auth-card){animation:card-out .18s var(--ease) both}
+::view-transition-new(auth-card){animation:card-in .28s var(--ease) both}
+::view-transition-group(auth-card){animation-duration:.28s}
+@keyframes card-out{to{opacity:0;transform:translateX(-12px)}}
+@keyframes card-in{from{opacity:0;transform:translateX(12px)}}
+
+.auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh;min-height:100svh}
+.board{position:relative;overflow:hidden;background:var(--navy);color:var(--navy-text);display:grid;place-items:center;--grid-line:rgba(60,187,166,.25);--surface:var(--navy-2);--teal:#3CBBA6}
+.board .logo{position:absolute;top:var(--s-6);left:var(--s-8);z-index:2}
+.ostage{position:relative;z-index:1;display:grid;place-items:center;width:clamp(280px,32vw,460px)}
+.owl{width:100%;animation:float 7s ease-in-out infinite;filter:drop-shadow(0 28px 32px rgba(0,0,0,.45))}
+.gnd{position:absolute;bottom:-4%;width:38%;height:20px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(10px);animation:ground 7s ease-in-out infinite}
+@keyframes float{50%{translate:0 -10px}}
+@keyframes ground{50%{transform:scale(.8);opacity:.6}}
+.tiles-auth .tiles-glow{top:50%}
+
+.formside{display:grid;place-items:center;padding:var(--s-8) var(--s-6)}
+.form-col{width:100%;max-width:440px}
+.form-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s-4)}
+.form-top .back{margin-left:calc(-1*var(--s-3))}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-panel);padding:var(--s-8);box-shadow:var(--shadow-2)}
+.box h1{font-size:var(--fs-32);margin-bottom:var(--s-2)}
+.box .sub{margin-bottom:var(--s-6)}
+.box form .row{gap:var(--s-4)}
+.swap{margin-top:var(--s-6);font-size:var(--fs-14);color:var(--muted);text-align:center}
+
+/* Student / Tutor segmented choice */
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-1);padding:var(--s-1);margin:0 0 var(--s-6);border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.role-opt{position:relative;display:block}
+.roles input{position:absolute;opacity:0;width:1px;height:1px}
+.roles label{margin:0;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:56px;padding:var(--s-2) var(--s-3);border-radius:var(--r-input);cursor:pointer;transition:background .2s var(--ease),box-shadow .2s var(--ease),color .2s}
+.roles label b{font-size:var(--fs-16);font-weight:600}
+.roles label span{font-size:var(--fs-12);color:var(--muted);font-weight:400}
+.roles label:hover{background:color-mix(in srgb,var(--surface) 50%,transparent)}
+.roles input:checked+label{background:var(--surface);box-shadow:var(--shadow-1),inset 0 0 0 1.5px var(--teal)}
+.roles input:checked+label b{color:var(--teal)}
+.roles input:focus-visible+label{outline:2px solid var(--ring);outline-offset:2px}
+
+@media (max-width:860px){
+  .auth{grid-template-columns:1fr}
+  .board{min-height:0;padding:var(--s-16) var(--s-4) var(--s-6)}
+  .board .logo{left:var(--s-4);top:var(--s-4)}
+  .ostage{width:clamp(140px,36vw,200px)}
+  .formside{padding:var(--s-6) var(--s-4) var(--s-12);place-items:start center}
+  .box{padding:var(--s-6) var(--s-4)}
+}
+@media (max-width:420px){.roles{grid-template-columns:1fr 1fr}.roles label span{display:none}}

@@ -2,29 +2,29 @@
 {% block title %}{{ tutor.full_name }} · TutorMatch{% endblock %}
 {% block content %}
 {% if user.role == 'student' %}<a class="crumb" href="{% url 'tutor_list' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>All tutors</a>{% endif %}
-<section class="panel profile-hero" data-reveal>
+<section class="panel profile-hero" data-reveal data-tour="public-hero">
   {% include 'partials/avatar.html' with u=tutor %}
   <div><h1>{{ tutor.full_name }}</h1>
-    <div style="margin:8px 0">{% include 'partials/stars.html' with value=tutor.avg_rating count=tutor.review_count lg=True %}</div>
-    <p class="sub" style="margin:0">{% if tutor.hourly_rate %}₱{{ tutor.hourly_rate|floatformat:0 }} per hour{% else %}Rate not set{% endif %}, {{ tutor.sessions_done }} session{{ tutor.sessions_done|pluralize }} completed</p></div>
-  {% if user.role == 'student' and subjects %}<a class="btn sm gold" href="{% url 'booking_create' tutor.pk %}">Book a session</a>
-  {% elif user == tutor %}<a class="btn ghost" href="{% url 'profile_edit' %}">Edit profile</a>{% endif %}
+    <div class="mt-2">{% include 'partials/stars.html' with value=tutor.avg_rating count=tutor.review_count lg=True %}</div>
+    <p class="sub flush">{% if tutor.hourly_rate %}₱{{ tutor.hourly_rate|floatformat:0 }} per hour{% else %}Rate not set{% endif %}, {{ tutor.sessions_done }} session{{ tutor.sessions_done|pluralize }} completed</p></div>
+  {% if user.role == 'student' and subjects %}<a class="btn" href="{% url 'booking_create' tutor.pk %}" data-tour="book-btn">Book a session</a>
+  {% elif user == tutor %}<a class="btn sm secondary" href="{% url 'profile_edit' %}">Edit profile</a>{% endif %}
 </section>
 
 <div class="grid-2">
   <div class="stack">
-    <section class="panel" data-reveal><h3>About</h3><p style="margin-top:8px">{{ tutor.bio|default:"This tutor hasn’t written a bio yet."|linebreaksbr }}</p>
-      <h3 style="margin-top:20px">Subjects</h3><div class="chips" style="margin-top:10px">{% for s in subjects %}{% if user.role == 'student' %}<a class="pill soft" href="{% url 'booking_create' tutor.pk %}?subject={{ s.pk }}">{{ s.name }}</a>{% else %}<span class="pill soft">{{ s.name }}</span>{% endif %}{% empty %}<span class="sub" style="margin:0">No subjects listed yet.</span>{% endfor %}</div></section>
+    <section class="panel" data-reveal><h3>About</h3><p class="mt-2">{{ tutor.bio|default:"This tutor hasn’t written a bio yet."|linebreaksbr }}</p>
+      <h3 class="mt-6">Subjects</h3><div class="chips mt-3">{% for s in subjects %}{% if user.role == 'student' %}<a class="pill soft" href="{% url 'booking_create' tutor.pk %}?subject={{ s.pk }}">{{ s.name }}</a>{% else %}<span class="pill soft">{{ s.name }}</span>{% endif %}{% empty %}<span class="sub flush">No subjects listed yet.</span>{% endfor %}</div></section>
     <section class="panel" data-reveal><div class="panel-head"><div><h3>Weekly availability</h3><p>Requests must fall inside one of these times.</p></div></div>
       {% if slots %}<div class="week">{% for value, label in days %}<div class="day{% for s in slots %}{% if s.day_of_week == value %} has{% endif %}{% endfor %}"><b>{{ label|slice:":3" }}</b>{% for s in slots %}{% if s.day_of_week == value %}<span class="slot">{{ s.start_time|time:"g:i" }}-{{ s.end_time|time:"g:i A" }}</span>{% endif %}{% endfor %}</div>{% endfor %}</div>
-      {% else %}<p class="sub" style="margin:0">No fixed schedule. Any time between 7:00 AM and 8:00 PM can be requested.</p>{% endif %}</section>
+      {% else %}<p class="sub flush">No fixed schedule. Any time between 7:00 AM and 8:00 PM can be requested.</p>{% endif %}</section>
   </div>
   <section class="panel" data-reveal>
     <div class="panel-head"><div><h3>Reviews</h3><p>Only students who completed a session can leave one.</p></div></div>
     <div class="breakdown" style="margin-bottom:20px">{% for r in breakdown %}<div class="bar-row"><span>{{ r.stars }} star</span><div class="meter gold" style="--v:{{ r.pct }}%"><i></i></div><span class="n">{{ r.count }}</span></div>{% endfor %}</div>
     {% for r in reviews %}<div class="review"><div class="head">{% include 'partials/stars.html' with value=r.rating %}<small>{{ r.created_at|date:"M j, Y" }}</small></div>
       {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}<small>{{ r.booking.student.first_name|default:r.booking.student.username }}, {{ r.booking.subject.name }}</small></div>
-    {% empty %}<p class="sub" style="margin:0">No reviews yet.</p>{% endfor %}
+    {% empty %}<p class="sub flush">No reviews yet.</p>{% endfor %}
   </section>
 </div>
 {% endblock %}

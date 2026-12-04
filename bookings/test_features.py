@@ -202,6 +202,21 @@ class ReportTests(FeatureBase):
         self.assertEqual(r.context["by_subject"][0]["n"], 2)
         self.assertEqual(self.client.get(reverse("student_dashboard")).status_code, 200)
 
+    def test_progress_charts_sort_by_gain_and_show_empty_state(self):
+        self.login("maria")
+        r = self.client.get(reverse("progress"))
+        self.assertContains(r, "Your chart starts after your first session")
+        self.assertNotContains(r, "progress-data")
+        SessionLog.objects.create(booking=self.make(), topics_covered="a", understanding_before=5, understanding_after=6)
+        physics = Subject.objects.create(name="Physics")
+        SessionLog.objects.create(booking=self.make(subject=physics, start_time=time(14)), topics_covered="b",
+                                  understanding_before=2, understanding_after=8)
+        r = self.client.get(reverse("progress"))
+        self.assertEqual([s["name"] for s in r.context["by_subject"]], ["Physics", "Math"])
+        self.assertContains(r, 'id="progress-data"')
+        self.assertContains(r, "--b:50.0%;--a:60.0%")
+        self.assertEqual(r.context["timeline"][0]["after"], 6)
+
     def test_tutor_performance_on_dashboard(self):
         b = self.make()
         Review.objects.create(booking=b, rating=4)
@@ -228,3 +243,14 @@ class AvailabilityBookingTests(FeatureBase):
         self.assertContains(self.client.post(url, dict(data, start_time="15:30")), "outside the tutor’s weekly availability")
         self.assertRedirects(self.client.post(url, dict(data, start_time="14:00")), reverse("booking_list"))
         self.assertEqual(Booking.objects.count(), 1)
+
+
+class TopRatedTutorTests(FeatureBase):
+    def test_unrated_tutors_are_listed_last(self):
+        newcomer = User.objects.create_user("abi", "abi@cit.edu", PW, role="tutor", first_name="Abigail", last_name="Larawan")
+        self.math.tutors.add(newcomer)
+        Review.objects.create(booking=self.make(tutor=self.tutor2), rating=5)
+        Review.objects.create(booking=self.make(), rating=3)
+        self.login("maria")
+        names = [t.username for t in self.client.get(reverse("student_dashboard")).context["top_tutors"]]
+        self.assertEqual(names, ["ana", "carlo", "abi"])

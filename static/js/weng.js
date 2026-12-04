@@ -1,6 +1,5 @@
 /* Weng, the owl guide: floating button, menu, questions and spotlight tours.
-   Everything Weng knows lives in TOURS and ANSWERS below. answer() is the one place a
-   language model could be plugged in later: it takes the question and returns answer objects. */
+   Everything Weng knows lives in TOURS and FAQ below. */
 (() => {
   const root = document.querySelector('[data-weng]');
   const layer = document.querySelector('[data-tour-layer]');
@@ -139,89 +138,98 @@
     tutor: [['tutor_dashboard', '/dashboard/'], ['booking_list', '/bookings/'], ['availability', '/availability/'], ['my_subjects', '/my-subjects/'], ['tutor_detail', `/tutors/${userId}/`], ['notifications', '/notifications/'], ['profile', '/profile/']],
   };
 
-  /* ---------------- Questions ---------------- */
-  const ANSWERS = [
-    { id: 'book', roles: ['student', 'anon'], q: 'How do I book a session?', keys: 'book booking session schedule reserve slot request',
-      a: 'Open Find tutors, choose a tutor, then press Book a session. Pick a subject and one of their free weekly slots. Your tutor confirms or declines, and you get an email either way.',
-      link: ['/tutors/', 'Find tutors'] },
-    { id: 'cancel', roles: ['student', 'tutor'], q: 'How do I cancel?', keys: 'cancel cancellation stop remove delete',
-      a: 'Go to your bookings and press Cancel booking on a pending or confirmed session. Pending, declined and cancelled bookings can also be deleted from your list.',
-      link: ['/bookings/', role === 'tutor' ? 'Booking requests' : 'My bookings'] },
-    { id: 'edit', roles: ['student'], q: 'Can I change a booking?', keys: 'edit change reschedule move time date',
-      a: 'Yes, while it’s still pending. Open My bookings and press Edit. Once the tutor confirms, cancel it and book again instead.',
-      link: ['/bookings/', 'My bookings'] },
-    { id: 'pay', roles: ['student', 'tutor', 'anon'], q: 'How do payments work?', keys: 'pay payment money price cost fee rate gcash cash',
-      a: 'TutorMatch doesn’t handle money. You settle the tutor’s hourly rate directly with them, before or after the session.' },
-    { id: 'progress', roles: ['student'], q: 'Where is my progress?', keys: 'progress report understanding improve score chart grow',
-      a: 'After each session your tutor logs your understanding before and after, out of 10. My progress shows it by subject and over time.',
-      link: ['/progress/', 'My progress'], tour: 'progress' },
-    { id: 'review', roles: ['student'], q: 'How do I rate my tutor?', keys: 'rate rating review star feedback',
-      a: 'Once your tutor marks a session complete, a Leave a review button appears on it in My bookings and on your dashboard.',
-      link: ['/bookings/?status=completed', 'Completed bookings'] },
-    { id: 'confirm', roles: ['tutor'], q: 'How do I confirm a request?', keys: 'confirm accept decline request approve reject',
-      a: 'Open Booking requests and press Confirm or Decline on a pending request. The student gets an email and an in-app notice.',
-      link: ['/bookings/?status=pending', 'Pending requests'] },
-    { id: 'log', roles: ['tutor'], q: 'How do I log a session?', keys: 'log complete finish topics understanding record',
-      a: 'After the session time, press Mark complete, then Log session. Add the topics you covered and the student’s understanding before and after, out of 10.',
-      link: ['/bookings/?status=confirmed', 'Confirmed sessions'] },
-    { id: 'hours', roles: ['tutor'], q: 'How do I set my hours?', keys: 'availability hours schedule time slot free day week',
-      a: 'In Availability, add a day and a time range for each block you’re free. Students can only book inside these slots.',
-      link: ['/availability/', 'Availability'], tour: 'availability' },
-    { id: 'subjects', roles: ['tutor'], q: 'How do I add subjects?', keys: 'subject subjects teach course add',
-      a: 'Open My subjects and tick everything you can teach. Students find you by subject.',
-      link: ['/my-subjects/', 'My subjects'] },
-    { id: 'rate', roles: ['tutor'], q: 'How do I change my rate?', keys: 'rate hourly price charge peso',
-      a: 'Edit your profile and set your hourly rate, up to ₱1,000 per hour.',
-      link: ['/profile/edit/', 'Edit profile'] },
-    { id: 'photo', roles: ['student', 'tutor'], q: 'How do I add a photo?', keys: 'photo picture avatar image upload profile',
-      a: 'Go to My profile, press Edit profile and choose an image. JPG, PNG or WebP up to 5 MB. It’s cropped to a square.',
-      link: ['/profile/edit/', 'Edit profile'] },
-    { id: 'email', roles: ['student', 'tutor'], q: 'Will I get emails?', keys: 'email mail notification notify alert message',
-      a: 'Yes. You get an email and an in-app notice when a booking is requested, confirmed, declined, cancelled or completed.',
-      link: ['/notifications/', 'Notifications'] },
-    { id: 'find', roles: ['student', 'anon'], q: 'How do I find a good tutor?', keys: 'find search tutor good best top filter',
+  /* ---------------- Common questions ----------------
+     A ready list, grouped by topic and filtered by who is looking (student, tutor or guest). */
+  const ALL = ['student', 'tutor', 'anon'];
+  const GROUPS = [
+    ['start', 'Getting started'],
+    ['booking', 'Booking a session'],
+    ['money', 'Rates and payment'],
+    ['tutoring', 'Tutoring'],
+    ['account', 'Your account'],
+    ['weng', 'About Weng'],
+  ];
+  const FAQ = [
+    { g: 'start', roles: ALL, q: 'What is TutorMatch?',
+      a: 'A place for CIT-U students to find a classmate who already passed a subject and book a tutoring session with them. Tutors choose their own subjects, weekly hours and rate.' },
+    { g: 'start', roles: ['anon'], q: 'Who can join?',
+      a: 'Any CIT-U student. Sign up as a student to get help, or as a tutor to teach a subject you already passed. It takes under a minute.',
+      link: ['/register/', 'Create account'] },
+    { g: 'start', roles: ['anon', 'student'], q: 'How does it work?',
+      a: 'Search tutors by subject, book one of their free weekly slots, and wait for them to confirm. After the session, your tutor logs what you covered and you rate the session.' },
+    { g: 'start', roles: ['anon'], q: 'How do I become a tutor?',
+      a: 'Create an account and choose I want to tutor. Then add your subjects, weekly hours and rate so students can find you.',
+      link: ['/register/?role=tutor', 'Become a tutor'] },
+    { g: 'booking', roles: ['anon', 'student'], q: 'How do I find a good tutor?',
       a: 'In Find tutors, filter by subject, day, maximum rate and minimum rating, then sort by Top rated. Ratings come only from completed sessions.',
       link: ['/tutors/', 'Find tutors'], tour: 'tutor_list' },
-    { id: 'become', roles: ['anon', 'student'], q: 'How do I become a tutor?', keys: 'become tutor teach join sign register',
-      a: 'Create an account and choose I want to tutor. Then add your subjects, weekly hours and rate.',
-      link: ['/register/?role=tutor', 'Become a tutor'] },
-    { id: 'theme', roles: ['student', 'tutor', 'anon'], q: 'Can I use dark mode?', keys: 'dark light theme mode night colour color',
+    { g: 'booking', roles: ['anon', 'student'], q: 'How do I book a session?',
+      a: 'Open Find tutors, choose a tutor, then press Book a session. Pick a subject and one of their free weekly slots. Your tutor confirms or declines, and you get an email either way.',
+      link: ['/tutors/', 'Find tutors'] },
+    { g: 'booking', roles: ['student'], q: 'What if my tutor doesn’t answer?',
+      a: 'Your booking stays pending until they confirm or decline. You can cancel a pending booking any time and book someone else.',
+      link: ['/bookings/?status=pending', 'Pending bookings'] },
+    { g: 'booking', roles: ['student'], q: 'Can I change a booking?',
+      a: 'Yes, while it’s still pending. Open My bookings and press Edit. Once the tutor confirms, cancel it and book again instead.',
+      link: ['/bookings/', 'My bookings'] },
+    { g: 'booking', roles: ['student', 'tutor'], q: 'How do I cancel?',
+      a: 'Go to your bookings and press Cancel booking on a pending or confirmed session. Pending, declined and cancelled bookings can also be deleted from your list.',
+      link: ['/bookings/', role === 'tutor' ? 'Booking requests' : 'My bookings'] },
+    { g: 'booking', roles: ['student'], q: 'How do I rate my tutor?',
+      a: 'Once your tutor marks a session complete, a Leave a review button appears on it in My bookings and on your dashboard.',
+      link: ['/bookings/?status=completed', 'Completed bookings'] },
+    { g: 'booking', roles: ['student'], q: 'Where is my progress?',
+      a: 'After each session your tutor logs your understanding before and after, out of 10. My progress shows it by subject and over time.',
+      link: ['/progress/', 'My progress'], tour: 'progress' },
+    { g: 'money', roles: ALL, q: 'Does TutorMatch cost anything?',
+      a: 'No, TutorMatch is free to use. You only pay your tutor’s hourly rate.' },
+    { g: 'money', roles: ['anon', 'student'], q: 'How much do tutors charge?',
+      a: 'Each tutor sets an hourly rate, up to ₱1,000. You see it on their profile and can filter tutors by the most you want to pay.' },
+    { g: 'money', roles: ALL, q: 'How do payments work?',
+      a: 'TutorMatch doesn’t handle money. You settle the tutor’s hourly rate directly with them, before or after the session.' },
+    { g: 'money', roles: ['tutor'], q: 'How do I change my rate?',
+      a: 'Edit your profile and set your hourly rate, up to ₱1,000 per hour.',
+      link: ['/profile/edit/', 'Edit profile'] },
+    { g: 'tutoring', roles: ['tutor'], q: 'How do I confirm a request?',
+      a: 'Open Booking requests and press Confirm or Decline on a pending request. The student gets an email and an in-app notice.',
+      link: ['/bookings/?status=pending', 'Pending requests'] },
+    { g: 'tutoring', roles: ['tutor'], q: 'How do I log a session?',
+      a: 'After the session time, press Mark complete, then Log session. Add the topics you covered and the student’s understanding before and after, out of 10.',
+      link: ['/bookings/?status=confirmed', 'Confirmed sessions'] },
+    { g: 'tutoring', roles: ['tutor'], q: 'How do I set my hours?',
+      a: 'In Availability, add a day and a time range for each block you’re free. Students can only book inside these slots.',
+      link: ['/availability/', 'Availability'], tour: 'availability' },
+    { g: 'tutoring', roles: ['tutor'], q: 'How do I add subjects?',
+      a: 'Open My subjects and tick everything you can teach. Students find you by subject.',
+      link: ['/my-subjects/', 'My subjects'] },
+    { g: 'account', roles: ['student', 'tutor'], q: 'How do I add a photo?',
+      a: 'Go to My profile, press Edit profile and choose an image. JPG, PNG or WebP up to 5 MB. It’s cropped to a square.',
+      link: ['/profile/edit/', 'Edit profile'] },
+    { g: 'account', roles: ['student', 'tutor'], q: 'Will I get emails?',
+      a: 'Yes. You get an email and an in-app notice when a booking is requested, confirmed, declined, cancelled or completed.',
+      link: ['/notifications/', 'Notifications'] },
+    { g: 'account', roles: ALL, q: 'Can I use dark mode?',
       a: 'Yes. Use the sun and moon button in the sidebar, or in the top bar on the home page. TutorMatch remembers your choice.' },
-    { id: 'weng', roles: ['student', 'tutor', 'anon'], q: 'How do I hide Weng?', keys: 'hide weng owl guide assistant remove',
+    { g: 'weng', roles: ALL, q: 'How do I turn off Weng’s voice?',
+      a: 'Press Sound on at the bottom of this menu to switch it to Sound off.' },
+    { g: 'weng', roles: ALL, q: 'How do I hide Weng?',
       a: 'Press Hide Weng at the bottom of this menu. You can bring me back from My profile.' },
   ];
-  const mine = ANSWERS.filter((x) => x.roles.includes(role));
-  const CHIPS = { student: ['book', 'cancel', 'pay', 'progress', 'review'], tutor: ['confirm', 'log', 'hours', 'cancel', 'pay'], anon: ['book', 'become', 'pay', 'find'] }[role] || [];
-
-  const STOP = new Set('how what where when why who can does the and for you your are with this that there want need get use from about'.split(' '));
-  const words = (s) => s.toLowerCase().replace(/[^a-z0-9₱ ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w));
-  /* Swap this for a call to a language model later; keep the return shape. */
-  const answer = (query) => {
-    const qs = words(query);
-    if (!qs.length) return [];
-    return mine.map((x) => {
-      const hay = words(`${x.q} ${x.keys}`);
-      const score = qs.reduce((n, w) => n + (hay.some((h) => h === w) ? 3 : hay.some((h) => h.startsWith(w) || w.startsWith(h)) ? 1 : 0), 0);
-      return { x, score };
-    }).filter((r) => r.score > 0).sort((a, b) => b.score - a.score)
-      .filter((r, i, all) => i === 0 || r.score >= all[0].score * 0.75).slice(0, 2).map((r) => r.x);
-  };
+  const mine = FAQ.filter((x) => x.roles.includes(role));
 
   /* ---------------- Floating button and menu ---------------- */
   const btn = $('[data-weng-btn]', root);
   const menu = $('[data-weng-menu]', root);
   const hint = $('[data-weng-hint]', root);
   const views = $$('[data-view]', menu);
-  const q = $('[data-weng-q]', menu);
-  const chips = $('[data-weng-chips]', menu);
-  const out = $('[data-weng-answer]', menu);
+  const faqBox = $('[data-weng-faq]', menu);
   const soundBtn = $('[data-weng-action="sound"]', menu);
   const isHidden = () => local.get(K.hidden) === '1';
   let soundOn = local.get(K.sound) !== '0';
 
   const showView = (name) => {
     views.forEach((v) => { v.hidden = v.dataset.view !== name; });
-    if (name === 'ask') q.focus(); else $('.weng-opt', menu).focus();
+    if (name === 'ask') { const first = $('summary', faqBox); if (first) first.focus(); } else $('.weng-opt', menu).focus();
   };
   const openMenu = () => {
     closeHint();
@@ -270,67 +278,58 @@
     $$('[data-weng-pref]').forEach((b) => { b.textContent = hidden ? 'Show Weng' : 'Hide Weng'; });
   };
 
-  const renderAnswers = (list, query) => {
-    out.textContent = '';
-    if (!list.length) {
-      const p = document.createElement('p');
-      p.className = 'none';
-      p.textContent = query ? 'I don’t know that one yet. Try one of the questions above, or a word like booking, payment or progress.' : '';
-      out.append(p);
-      return;
+  /* Each question is a <details>: tap to open its answer. Only one stays open at a time. */
+  const answerBody = (x) => {
+    const box = document.createElement('div');
+    box.className = 'faq-a';
+    const p = document.createElement('p');
+    p.textContent = x.a;
+    box.append(p);
+    const row = document.createElement('div');
+    row.className = 'btn-row';
+    if (x.link && (role !== 'anon' || x.link[0].startsWith('/register'))) {
+      const a = document.createElement('a');
+      a.className = 'btn sm secondary';
+      a.href = x.link[0];
+      a.textContent = x.link[1];
+      row.append(a);
     }
-    list.forEach((x) => {
-      const box = document.createElement('div');
-      box.className = 'qa';
-      const b = document.createElement('b');
-      b.textContent = x.q;
-      const p = document.createElement('p');
-      p.textContent = x.a;
-      box.append(b, p);
-      if (x.link || (x.tour && TOURS[x.tour])) {
-        const row = document.createElement('div');
-        row.className = 'btn-row';
-        if (x.link && role !== 'anon' || (x.link && x.link[0].startsWith('/register'))) {
-          const a = document.createElement('a');
-          a.className = 'btn sm secondary';
-          a.href = x.link[0];
-          a.textContent = x.link[1];
-          row.append(a);
-        }
-        if (x.tour && x.tour === page) {
-          const t = document.createElement('button');
-          t.type = 'button';
-          t.className = 'btn sm';
-          t.textContent = 'Show me';
-          t.addEventListener('click', () => { closeMenu(false); startTour(page); });
-          row.append(t);
-        }
-        if (row.children.length) box.append(row);
-      }
-      out.append(box);
-    });
+    if (x.tour && x.tour === page && TOURS[page]) {
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'btn sm';
+      t.textContent = 'Show me';
+      t.addEventListener('click', () => { closeMenu(false); startTour(page); });
+      row.append(t);
+    }
+    if (row.children.length) box.append(row);
+    return box;
   };
-
-  CHIPS.forEach((id) => {
-    const x = mine.find((m) => m.id === id);
-    if (!x) return;
-    const c = document.createElement('button');
-    c.type = 'button';
-    c.textContent = x.q;
-    c.addEventListener('click', () => { q.value = x.q; renderAnswers([x], x.q); });
-    chips.append(c);
+  GROUPS.forEach(([id, title]) => {
+    const items = mine.filter((x) => x.g === id);
+    if (!items.length) return;
+    const sec = document.createElement('section');
+    sec.className = 'faq-group';
+    const h = document.createElement('h3');
+    h.textContent = title;
+    sec.append(h);
+    items.forEach((x) => {
+      const d = document.createElement('details');
+      const sm = document.createElement('summary');
+      sm.textContent = x.q;
+      d.append(sm, answerBody(x));
+      d.addEventListener('toggle', () => {
+        if (d.open) $$('details[open]', faqBox).forEach((o) => { if (o !== d) o.open = false; });
+      });
+      sec.append(d);
+    });
+    faqBox.append(sec);
   });
-  let qTimer;
-  q.addEventListener('input', () => {
-    clearTimeout(qTimer);
-    qTimer = setTimeout(() => renderAnswers(answer(q.value), q.value.trim()), 180);
-  });
-  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renderAnswers(answer(q.value), q.value.trim()); } });
 
   const fullList = FULL[role];
   const fullBtn = $('[data-weng-action="full"]', menu);
-  if (!fullList) fullBtn.hidden = true;
-  else $('[data-full-desc]', fullBtn).textContent = `All ${fullList.length} pages, one after another`;
+  if (fullBtn && !fullList) fullBtn.hidden = true;
+  else if (fullBtn) $('[data-full-desc]', fullBtn).textContent = `All ${fullList.length} pages, one after another`;
   if (!TOURS[page]) $('[data-weng-action="page"]', menu).hidden = true;
 
   menu.addEventListener('click', (e) => {

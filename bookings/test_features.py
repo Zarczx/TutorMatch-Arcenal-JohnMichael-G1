@@ -287,3 +287,11 @@ class WengVoiceTests(FeatureBase):
     def test_pages_tell_weng_where_the_clips_are(self):
         r = self.client.get(reverse("landing"))
         self.assertContains(r, 'data-voice="/static/audio/weng/"')
+
+    def test_full_tour_is_only_offered_when_logged_in(self):
+        r = self.client.get(reverse("landing"))
+        self.assertNotContains(r, 'data-weng-action="full"')
+        self.assertContains(r, "data-weng-faq")
+        self.assertNotContains(r, "data-weng-q")
+        self.login("maria")
+        self.assertContains(self.client.get(reverse("student_dashboard")), 'data-weng-action="full"')

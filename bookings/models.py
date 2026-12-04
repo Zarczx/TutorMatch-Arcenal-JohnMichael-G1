@@ -228,6 +228,8 @@ class Report(models.Model):
     reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports_made")
     reported_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports_against")
     booking = models.ForeignKey(Booking, null=True, blank=True, on_delete=models.SET_NULL, related_name="reports")
+    conversation = models.ForeignKey("chat.Conversation", null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="reports")
     reason = models.CharField(max_length=20, choices=Reason.choices)
     description = models.TextField(max_length=2000, validators=[MaxLengthValidator(2000)])
     screenshot = models.FileField(upload_to=report_upload_to, storage=private_storage, blank=True)

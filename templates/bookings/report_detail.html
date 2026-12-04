@@ -1,9 +1,9 @@
 {% extends 'accounts/app_base.html' %}
 {% block title %}Report · TutorMatch{% endblock %}
 {% block content %}
-{% if r.booking %}<a class="crumb" href="{% url 'booking_detail' r.booking_id %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the session</a>{% endif %}
+{% if r.booking %}<a class="crumb" href="{% url 'booking_detail' r.booking_id %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the session</a>{% elif r.conversation_id %}<a class="crumb" href="{% url 'chat_thread' r.conversation_id %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the conversation</a>{% endif %}
 <div class="page-head"><div><h1>{{ r.get_reason_display }}</h1>
-<p class="sub">{% if is_reported %}Reported by {{ r.reporter.full_name }}{% else %}You reported {{ r.reported_user.full_name }}{% endif %} on {{ r.created_at|date:"M j, Y, g:i A" }}{% if r.booking %} about {{ r.booking.subject.name }} on {{ r.booking.date|date:"M j" }}{% endif %}.</p></div>
+<p class="sub">{% if is_reported %}Reported by {{ r.reporter.full_name }}{% else %}You reported {{ r.reported_user.full_name }}{% endif %} on {{ r.created_at|date:"M j, Y, g:i A" }}{% if r.booking %} about {{ r.booking.subject.name }} on {{ r.booking.date|date:"M j" }}{% elif r.conversation_id %} about your conversation{% endif %}.</p></div>
 <span class="pill st-{{ r.status }} lg-pill">{{ r.get_status_display }}</span></div>
 <ol class="track" aria-label="Report status">{% for value, label in r.Status.choices %}<li class="{% if r.status == value %}on{% endif %}">{{ label }}</li>{% endfor %}</ol>
 <div class="grid-2">

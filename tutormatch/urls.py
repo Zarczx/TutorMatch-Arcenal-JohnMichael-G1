@@ -9,6 +9,7 @@ urlpatterns = [
     path("", landing, name="landing"),
     path("admin/", admin.site.urls),
     path("staff/", include("staff.urls")),
+    path("", include("chat.urls")),
     path("", include("accounts.urls")),
     path("", include("directory.urls")),
     path("", include("bookings.urls")),

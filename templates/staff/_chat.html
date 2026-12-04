@@ -1,0 +1,6 @@
+<section class="panel" data-reveal><h3>Conversation</h3>
+  <p class="sub flush mt-2">{% if chat.from_chat %}This report was sent from the chat between{% else %}There is a chat between{% endif %} {{ chat.conv.student.full_name }} and {{ chat.conv.tutor.full_name }} ({{ chat.count }} message{{ chat.count|pluralize }}).</p>
+  {% if chat.allowed %}<a class="btn sm secondary mt-3" href="{% url 'staff:report_chat' r.pk %}"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Read the conversation</a>
+  <p class="help">Opening it is recorded in the audit log under your name.</p>
+  {% else %}<p class="help">You need the “Can read a conversation from a report” permission to open it.</p>{% endif %}
+</section>

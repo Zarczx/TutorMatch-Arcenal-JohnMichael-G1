@@ -91,8 +91,12 @@ class Command(BaseCommand):
     def user(self, username, first, last, role, **extra):
         u, created = User.objects.get_or_create(
             username=username,
-            defaults=dict(email=f"{username}@cit.edu", first_name=first, last_name=last, role=role, **extra))
+            defaults=dict(email=f"{username}@cit.edu", first_name=first, last_name=last, role=role,
+                          email_verified=True, **extra))
         if created:
             u.set_password(PASSWORD)
             u.save()
+        elif not u.email_verified:  # demo accounts never need to confirm an email
+            u.email_verified = True
+            u.save(update_fields=["email_verified"])
         return u

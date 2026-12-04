@@ -7,6 +7,20 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import MAX_HOURLY_RATE, User
+from .validators import domain_error, email_domain_allowed
+
+
+def clean_cit_email(value, user=None):
+    """Trim and lowercase, allow only the CIT-U domain (staff are exempt), and keep addresses unique."""
+    email = (value or "").strip().lower()
+    if not (user is not None and user.pk and user.is_exempt) and not email_domain_allowed(email):
+        raise forms.ValidationError(domain_error())
+    taken = User.objects.filter(email__iexact=email)
+    if user is not None and user.pk:
+        taken = taken.exclude(pk=user.pk)
+    if taken.exists():
+        raise forms.ValidationError("An account with this email already exists.")
+    return email
 
 
 class RegisterForm(UserCreationForm):
@@ -28,10 +42,19 @@ class RegisterForm(UserCreationForm):
         self.fields["password2"].label = "Confirm password"
 
     def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("An account with this email already exists.")
-        return email
+        return clean_cit_email(self.cleaned_data["email"])
+
+
+class ChangeEmailForm(forms.Form):
+    """Used on the "Check your email" page when someone signed up with a typo."""
+    email = forms.EmailField(label="New CIT-U email", widget=forms.EmailInput(attrs={"placeholder": "name@cit.edu"}))
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_email(self):
+        return clean_cit_email(self.cleaned_data["email"], self.user)
 
 
 class LoginForm(AuthenticationForm):
@@ -64,7 +87,16 @@ class ProfileForm(forms.ModelForm):
 
     def save(self, commit=True):
         old = User.objects.filter(pk=self.instance.pk).values_list("photo", flat=True).first() if self.instance.pk else ""
+        current_email = User.objects.filter(pk=self.instance.pk).values_list("email", flat=True).first()
         user = super().save(commit=False)
+        # A new address only replaces the old one after it is confirmed (staff accounts change straight away).
+        self.email_change = None
+        if current_email and user.email != current_email:
+            if user.is_exempt:
+                user.pending_email = ""
+            else:
+                self.email_change = user.email
+                user.pending_email, user.email = user.email, current_email
         new_upload = "photo" in self.changed_data and self.cleaned_data.get("photo")
         if self.cleaned_data.get("remove_photo") and not new_upload:
             user.photo = None
@@ -79,9 +111,11 @@ class ProfileForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
+        if email == User.objects.filter(pk=self.instance.pk).values_list("email", flat=True).first():
+            return email  # unchanged, so older accounts outside the domain can still save their profile
         if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
             raise forms.ValidationError("Another account already uses this email.")
-        return email
+        return clean_cit_email(email, self.instance)
 
     def clean_hourly_rate(self):
         rate = self.cleaned_data.get("hourly_rate")

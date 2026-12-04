@@ -601,3 +601,5 @@ dialog.confirm .btn-row{justify-content:flex-end}
 .upload-bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:var(--s-3)}
 .upload-bar i{display:block;height:100%;width:var(--p,0%);background:var(--teal);transition:width .15s linear}
 @media (max-width:560px){.photo-edit{flex-direction:column}}
+.verified-pill{gap:4px;color:var(--teal)}
+.verified-pill .i{width:14px;height:14px;stroke-width:2.4}

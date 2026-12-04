@@ -17,16 +17,16 @@ PW = "Tut0rMatch#2026"
 
 class AccountFeatureTests(TestCase):
     def setUp(self):
-        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, role="student", first_name="Maria", last_name="Santos")
-        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", first_name="Carlo", last_name="Reyes")
+        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student", first_name="Maria", last_name="Santos")
+        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", first_name="Carlo", last_name="Reyes")
 
     def reg(self, **over):
-        data = dict(first_name="Ana", last_name="Lim", username="ana", email="ana@cit.edu", role="tutor", password1=PW, password2=PW)
+        data = dict(first_name="Ana", last_name="Lim", username="ana", email="ana@cit.edu", email_verified=True, role="tutor", password1=PW, password2=PW)
         data.update(over)
         return self.client.post(reverse("register"), data)
 
     def test_register_hashes_password(self):
-        self.assertRedirects(self.reg(), reverse("login"))
+        self.assertRedirects(self.reg(), reverse("verify_email"))
         u = User.objects.get(username="ana")
         self.assertNotEqual(u.password, PW)
         self.assertTrue(u.check_password(PW))
@@ -104,7 +104,7 @@ def image_upload(name="me.png", size=(900, 600), fmt="PNG", content_type="image/
 @override_settings(MEDIA_ROOT=TEMP_MEDIA)
 class ProfilePhotoTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("maria", "maria@cit.edu", PW, role="student", first_name="Maria", last_name="Santos")
+        self.user = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student", first_name="Maria", last_name="Santos")
         self.client.login(username="maria", password=PW)
         self.data = dict(first_name="Maria", last_name="Santos", email="maria@cit.edu")
 

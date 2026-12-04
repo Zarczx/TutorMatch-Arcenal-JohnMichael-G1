@@ -8,6 +8,11 @@ from django.db import models
 MAX_HOURLY_RATE = Decimal("1000")
 
 
+def bookable_tutors():
+    """Tutors who may appear in Find tutors and receive bookings."""
+    return User.objects.filter(role=User.Role.TUTOR, is_active=True, email_verified=True)
+
+
 class User(AbstractUser):
     class Role(models.TextChoices):
         STUDENT = "student", "Student"
@@ -31,6 +36,24 @@ class User(AbstractUser):
     year_level = models.CharField(max_length=10, choices=YearLevel.choices, blank=True)
     availability = models.CharField(max_length=255, blank=True, help_text="e.g. Mon 2-5pm, Sat 9am-12pm")
     onboarded = models.BooleanField(default=False)
+
+    # Email verification (only @cit.edu addresses). A new address waits in pending_email until it is confirmed.
+    email_verified = models.BooleanField(default=False)
+    pending_email = models.EmailField(blank=True)
+    verify_nonce = models.CharField(max_length=32, blank=True, editable=False)
+    verify_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
+    verify_window_start = models.DateTimeField(null=True, blank=True, editable=False)
+    verify_window_count = models.PositiveSmallIntegerField(default=0, editable=False)
+
+    @property
+    def is_exempt(self):
+        """Staff accounts skip the domain rule and the verification step."""
+        return self.is_staff or self.is_superuser
+
+    @property
+    def needs_verification(self):
+        from django.conf import settings
+        return settings.REQUIRE_EMAIL_VERIFICATION and not self.email_verified and not self.is_exempt
 
     @property
     def initials(self):

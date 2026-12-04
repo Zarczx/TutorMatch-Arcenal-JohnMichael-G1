@@ -15,7 +15,8 @@
 
   <dl class="profile-grid" data-tour="details">
     <div><dt>Username</dt><dd>{{ user.username }}</dd></div>
-    <div><dt>Email</dt><dd>{{ user.email }}</dd></div>
+    <div><dt>Email</dt><dd>{{ user.email }}{% if user.email_verified %} <span class="pill soft verified-pill"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Verified</span>{% endif %}
+      {% if user.pending_email %}<p class="help">Waiting for you to confirm {{ user.pending_email }}. <a href="{% url 'verify_email' %}">Resend or cancel</a></p>{% endif %}</dd></div>
     <div><dt>Contact number</dt><dd>{{ user.phone|default:"Not set" }}</dd></div>
     {% if user.role == 'tutor' %}
     <div><dt>Subjects</dt><dd>{% for s in user.teaches.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% empty %}Not set{% endfor %}</dd></div>

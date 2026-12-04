@@ -1,0 +1,24 @@
+{% extends 'accounts/auth_base.html' %}
+{% block title %}Check your email · TutorMatch{% endblock %}
+{% block content %}
+<div class="mail-mark" aria-hidden="true"><svg class="i"><use href="#i-mail"/></svg></div>
+<h1>Check your email</h1>
+<p class="sub">{% if is_change %}To switch your account to a new address, open{% else %}To finish setting up your account, open{% endif %} the link we sent to <b class="addr">{{ target }}</b>. It works once and expires in 24 hours.</p>
+<ol class="steps-list verify-steps"><li>Open your CIT-U inbox (check Spam or Other too).</li><li>Find the email from TutorMatch and open the link.</li><li>You’ll come back here, ready to {% if user.role == 'tutor' %}set up your tutor profile{% else %}find a tutor{% endif %}.</li></ol>
+<form method="post" action="{% url 'verify_resend' %}" class="mt-6">{% csrf_token %}
+  <button class="btn block" type="submit" data-resend data-wait="{{ wait }}"{% if wait %} disabled{% endif %}>Resend link{% if wait %} <span data-wait-label>in {{ wait }}s</span>{% endif %}</button>
+</form>
+<details class="change-email"{% if show_change %} open{% endif %}>
+  <summary>Wrong address? Change email</summary>
+  <form method="post" action="{% url 'verify_change' %}" novalidate>{% csrf_token %}
+    {% include 'partials/field.html' with f=change_form.email %}
+    <button class="btn sm secondary" type="submit">Send link to new address</button>
+  </form>
+</details>
+{% if is_change %}<form method="post" action="{% url 'verify_change' %}" class="mt-2">{% csrf_token %}<input type="hidden" name="cancel" value="1"><button class="btn sm ghost" type="submit">Keep my current email</button></form>{% endif %}
+<div class="swap">{% if is_change %}<a href="{% url 'profile' %}">Back to my profile</a>{% else %}Not you? <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button type="submit" class="linkish">Log out</button></form>{% endif %}</div>
+{% endblock %}
+{% block scripts %}<script>
+(function(){var b=document.querySelector('[data-resend]');if(!b)return;var w=+b.dataset.wait||0,l=b.querySelector('[data-wait-label]');
+if(!w)return;var t=setInterval(function(){w--;if(w<=0){clearInterval(t);b.disabled=false;if(l)l.remove();return}if(l)l.textContent='in '+w+'s'},1000)})();
+</script>{% endblock %}

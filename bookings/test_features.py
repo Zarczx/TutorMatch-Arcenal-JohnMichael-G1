@@ -17,10 +17,10 @@ PW = "Tut0rMatch#2026"
 
 class FeatureBase(TestCase):
     def setUp(self):
-        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, role="student", first_name="Maria", last_name="Santos")
-        self.other = User.objects.create_user("juan", "juan@cit.edu", PW, role="student", first_name="Juan", last_name="Cruz")
-        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", first_name="Carlo", last_name="Reyes")
-        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, role="tutor", first_name="Ana", last_name="Lim")
+        self.student = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student", first_name="Maria", last_name="Santos")
+        self.other = User.objects.create_user("juan", "juan@cit.edu", PW, email_verified=True, role="student", first_name="Juan", last_name="Cruz")
+        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", first_name="Carlo", last_name="Reyes")
+        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, email_verified=True, role="tutor", first_name="Ana", last_name="Lim")
         self.math = Subject.objects.create(name="Math")
         self.math.tutors.add(self.tutor, self.tutor2)
 
@@ -247,7 +247,7 @@ class AvailabilityBookingTests(FeatureBase):
 
 class TopRatedTutorTests(FeatureBase):
     def test_unrated_tutors_are_listed_last(self):
-        newcomer = User.objects.create_user("abi", "abi@cit.edu", PW, role="tutor", first_name="Abigail", last_name="Larawan")
+        newcomer = User.objects.create_user("abi", "abi@cit.edu", PW, email_verified=True, role="tutor", first_name="Abigail", last_name="Larawan")
         self.math.tutors.add(newcomer)
         Review.objects.create(booking=self.make(tutor=self.tutor2), rating=5)
         Review.objects.create(booking=self.make(), rating=3)

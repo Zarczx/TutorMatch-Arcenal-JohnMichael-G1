@@ -1,0 +1,31 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Report · TutorMatch{% endblock %}
+{% block content %}
+{% if r.booking %}<a class="crumb" href="{% url 'booking_detail' r.booking_id %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the session</a>{% elif r.conversation_id %}<a class="crumb" href="{% url 'chat_thread' r.conversation_id %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the conversation</a>{% endif %}
+<div class="page-head"><div><h1>{{ r.get_reason_display }}</h1>
+<p class="sub">{% if is_reported %}Reported by {{ r.reporter.full_name }}{% else %}You reported {{ r.reported_user.full_name }}{% endif %} on {{ r.created_at|date:"M j, Y, g:i A" }}{% if r.booking %} about {{ r.booking.subject.name }} on {{ r.booking.date|date:"M j" }}{% elif r.conversation_id %} about your conversation{% endif %}.</p></div>
+<span class="pill st-{{ r.status }} lg-pill">{{ r.get_status_display }}</span></div>
+<ol class="track" aria-label="Report status">{% for value, label in r.Status.choices %}<li class="{% if r.status == value %}on{% endif %}">{{ label }}</li>{% endfor %}</ol>
+<div class="grid-2">
+<section class="panel" data-reveal>
+  <h3>Description</h3><p class="mt-2 pre">{{ r.description }}</p>
+  {% if r.screenshot and not is_reported %}<h3 class="mt-6">Screenshot</h3><a href="{% url 'report_file' r.pk %}" target="_blank" rel="noopener"><img class="shot" src="{% url 'report_file' r.pk %}" alt="Screenshot attached to the report"></a>{% endif %}
+</section>
+<section class="panel" data-reveal>
+  {% if r.is_no_show %}
+    <h3>{% if is_reported %}Your reply{% else %}{{ r.reported_user.first_name }}’s reply{% endif %}</h3>
+    {% if r.response %}<p class="mt-2"><span class="pill {% if r.response == 'confirmed' %}st-completed{% else %}st-pending{% endif %}">{{ r.get_response_display }}</span> {{ r.responded_at|date:"M j, g:i A" }}</p>{% if r.response_note %}<p class="mt-2 pre">“{{ r.response_note }}”</p>{% endif %}
+    {% elif form %}
+      <p class="sub flush mt-2">Reply by <b>{{ r.response_due|date:"D, M j, g:i A" }}</b>. Without a reply, the report goes to staff as it is.</p>
+      <form method="post" action="{% url 'report_respond' r.pk %}" class="mt-3" novalidate>{% csrf_token %}
+        <fieldset class="plain reason-list"><legend>{{ form.answer.label }}</legend>{% for radio in form.answer %}<label class="check-row">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}{% for e in form.answer.errors %}<p class="fe">{{ e }}</p>{% endfor %}</fieldset>
+        {% include 'partials/field.html' with f=form.note %}
+        <button class="btn" type="submit">Send reply</button></form>
+    {% elif r.response_expired %}<p class="sub flush mt-2">No reply by {{ r.response_due|date:"M j, g:i A" }}. Staff will review it as it is.</p>
+    {% else %}<p class="sub flush mt-2">Waiting for a reply until {{ r.response_due|date:"D, M j, g:i A" }}.</p>{% endif %}
+  {% else %}
+    <h3>What happens now</h3><p class="sub flush mt-2">{% if r.status == 'resolved' %}This report is resolved. Thank you for helping keep TutorMatch safe.{% else %}The TutorMatch team will review it. You’ll get a notification when its status changes.{% endif %}</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

@@ -105,25 +105,34 @@ class VerificationFlowTests(TestCase):
         self.assertTrue(User.objects.get(username="ana").email_verified)
 
     def test_unverified_student_cannot_book(self):
-        tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", email_verified=True)
+        tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", tutor_status="approved", email_verified=True)
         math = Subject.objects.create(name="Math")
         math.tutors.add(tutor)
         User.objects.create_user("maria", "maria@cit.edu", PW, role="student")
         self.client.login(username="maria", password=PW)
         day = timezone.localdate() + timedelta(days=3)
         r = self.client.post(reverse("booking_create", args=[tutor.pk]),
-                             {"subject": math.pk, "date": day, "start_time": "10:00", "duration": 60})
+                             {"subject": math.pk, "date": day, "start_time": "10:00", "duration": 60, "accept_policy": "on"})
         self.assertRedirects(r, reverse("verify_email"), fetch_redirect_response=False)
         self.assertFalse(Booking.objects.exists())
 
     def test_unverified_tutor_hidden_and_unbookable(self):
-        tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", first_name="Zed")
+        tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", tutor_status="approved", first_name="Zed")
         Subject.objects.create(name="Math").tutors.add(tutor)
         User.objects.create_user("maria", "maria@cit.edu", PW, role="student", email_verified=True)
         self.client.login(username="maria", password=PW)
         self.assertNotContains(self.client.get(reverse("tutor_list")), "Zed")
         self.assertEqual(self.client.get(reverse("tutor_detail", args=[tutor.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse("booking_create", args=[tutor.pk])).status_code, 404)
+
+    @override_settings(REQUIRE_EMAIL_VERIFICATION=False)
+    def test_switch_off_shows_unconfirmed_approved_tutors(self):
+        tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, role="tutor", tutor_status="approved", first_name="Zed")
+        Subject.objects.create(name="Math").tutors.add(tutor)
+        User.objects.create_user("maria", "maria@cit.edu", PW, role="student")
+        self.client.login(username="maria", password=PW)
+        self.assertContains(self.client.get(reverse("tutor_list")), "Zed")
+        self.assertEqual(self.client.get(reverse("booking_create", args=[tutor.pk])).status_code, 200)
 
     @override_settings(REQUIRE_EMAIL_VERIFICATION=False)
     def test_switch_off(self):

@@ -1,0 +1,58 @@
+{% extends 'accounts/app_base.html' %}{% load static %}
+{% block title %}{% if conv %}{{ other.full_name }} · {% endif %}Messages · TutorMatch{% endblock %}
+{% block body_class %}in-app chat-page{% endblock %}
+{% block content %}
+<div class="chat{% if conv %} has-thread{% endif %}">
+  <aside class="chat-list" aria-label="Conversations">
+    <div class="chat-list-head"><h1>Messages</h1></div>
+    {% if chats %}<ul>
+      {% for c in chats %}<li><a class="chat-row{% if conv and c.pk == conv.pk %} on{% endif %}" href="{{ c.get_absolute_url }}"{% if conv and c.pk == conv.pk %} aria-current="page"{% endif %}>
+        {% include 'partials/avatar.html' with u=c.other_user size='sm' %}
+        <span class="chat-row-main"><span class="chat-row-top"><b>{{ c.other_user.full_name }}</b>{% if c.last_message_at %}<time datetime="{{ c.last_message_at|date:'c' }}">{% if c.last_message_at|date:"Y-m-d" == today %}{{ c.last_message_at|time:"g:i A" }}{% else %}{{ c.last_message_at|date:"M j" }}{% endif %}</time>{% endif %}</span>
+          <span class="chat-row-sub{% if c.unread %} strong{% endif %}">{% if c.last %}{% if c.last.sender_id == user.pk %}You: {% endif %}{% if c.last.is_deleted %}Message deleted{% elif c.last.body %}{{ c.last.body|truncatechars:60 }}{% else %}Sent an image{% endif %}{% else %}{{ c.other_user.get_role_display }} · say hello{% endif %}</span></span>
+        {% if c.unread %}<span class="badge" aria-label="{{ c.unread }} unread">{{ c.unread }}</span>{% endif %}
+      </a></li>{% endfor %}
+    </ul>{% else %}
+    <div class="chat-empty-list"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><p>No conversations yet.</p><p class="sub flush">A chat opens when a tutor confirms a session. You’ll find a <b>Message</b> button on confirmed bookings.</p>
+      <a class="btn sm secondary" href="{% url 'booking_list' %}">Go to bookings</a></div>{% endif %}
+  </aside>
+
+  <section class="chat-pane" aria-label="Conversation">
+  {% if conv %}
+    <div class="chat-thread" data-chat data-poll="{% url 'chat_poll' conv.pk %}" data-last="{{ last_id }}" data-seen-id="{{ seen_id|default:'' }}">
+      <header class="chat-head">
+        <a class="icon-btn chat-back" href="{% url 'chat_inbox' %}" aria-label="All conversations"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></a>
+        {% include 'partials/avatar.html' with u=other size='sm' %}
+        <div class="chat-head-who"><b>{% if other.role == 'tutor' %}<a href="{% url 'tutor_detail' other.pk %}">{{ other.full_name }}</a>{% else %}{{ other.full_name }}{% endif %}</b>
+          <small>{{ other.get_role_display }}{% if booking %} · <a href="{% url 'booking_detail' booking.pk %}">{{ booking.subject.name }}, {{ booking.date|date:"M j" }}</a>{% endif %}</small></div>
+        <div class="chat-head-actions">
+          <a class="btn sm ghost" href="{% url 'chat_report' conv.pk %}"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg><span>Report</span></a>
+          <form method="post" action="{% url 'chat_block' conv.pk %}">{% csrf_token %}{% if i_blocked %}<input type="hidden" name="action" value="unblock"><button class="btn sm ghost" type="submit"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg><span>Unblock</span></button>{% else %}<button class="btn sm ghost danger" type="submit" data-confirm-block="Block {{ other.first_name|default:other.username }}? They won’t be able to message you or book new sessions with you."><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg><span>Block</span></button>{% endif %}</form>
+        </div>
+      </header>
+      <div class="chat-scroll" data-chat-scroll tabindex="0" aria-label="Messages with {{ other.full_name }}">
+        {% if has_more %}<a class="chat-earlier" href="?before={{ items.0.pk }}">Show earlier messages</a>{% endif %}
+        {% if not items %}<p class="chat-hello">This is the start of your conversation with {{ other.first_name|default:other.username }}. Plan the session, share materials, or ask a quick question.</p>{% endif %}
+        <div class="chat-msgs" data-chat-msgs aria-live="polite">{{ messages_html }}</div>
+      </div>
+      <footer class="chat-foot" data-chat-foot>
+      {% if writable %}
+        <form class="composer" method="post" action="{% url 'chat_send' conv.pk %}" enctype="multipart/form-data" data-chat-form novalidate>{% csrf_token %}
+          <label class="icon-btn attach" title="Attach an image (JPG, PNG or WebP, up to 5 MB)"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span class="sr-only">Attach an image</span>{{ form.image }}</label>
+          <div class="composer-box"><div class="composer-file" data-chat-file hidden></div>{{ form.body }}</div>
+          <button class="btn send" type="submit" aria-label="Send"><svg class="i" aria-hidden="true"><use href="#i-send"/></svg></button>
+        </form>
+        <p class="composer-note"><span data-chat-error class="fe" role="alert"></span><span data-chat-count></span>{% if closes_at %}<span class="muted-note">Open until {{ closes_at|date:"M j" }}, 7 days after your last session.</span>{% endif %}</p>
+      {% else %}
+        <p class="chat-closed"><svg class="i" aria-hidden="true"><use href="#i-ban"/></svg>{{ closed_reason }}</p>
+      {% endif %}
+      </footer>
+    </div>
+  {% else %}
+    <div class="chat-none"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><h2>Your messages</h2><p class="sub flush">Choose a conversation to read and reply. Messages are only between you and the other person.</p></div>
+  {% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/chat.js' %}" defer></script>{% endblock %}
+{% block weng %}{% endblock %}

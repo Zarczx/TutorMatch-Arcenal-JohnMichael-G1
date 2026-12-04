@@ -1,0 +1,24 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Report a conversation · TutorMatch{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ conv.get_absolute_url }}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the conversation</a>
+<div class="page-head"><div><h1>Report {{ other.full_name }}</h1>
+<p class="sub">About your conversation. Only the TutorMatch team sees your report, and staff can read this conversation while they review it.</p></div></div>
+<div class="grid-2">
+<form method="post" enctype="multipart/form-data" class="panel" novalidate data-reveal>{% csrf_token %}
+  <fieldset class="plain reason-list{% if form.reason.errors %} has-error{% endif %}"><legend>{{ form.reason.label }}</legend>
+    {% for radio in form.reason %}<label class="check-row">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+    {% for e in form.reason.errors %}<p class="fe">{{ e }}</p>{% endfor %}</fieldset>
+  {% include 'partials/field.html' with f=form.description %}
+  {% include 'partials/field.html' with f=form.screenshot %}
+  <p class="help">JPG, PNG or WebP up to 5 MB. It’s stored privately.</p>
+  <div class="btn-row"><button class="btn" type="submit">Send report</button><a class="btn secondary" href="{{ conv.get_absolute_url }}">Cancel</a></div>
+</form>
+<aside class="panel" data-reveal>
+  <h3>What happens next</h3>
+  <ol class="steps-list"><li>You get updates in Notifications: Received, Under review, Resolved.</li>
+    <li>If you don’t want to hear from {{ other.first_name|default:other.username }} again, you can also block them from the conversation. Blocking stops messages and new bookings.</li>
+    <li>Staff can warn, suspend or ban an account. Opening your conversation is recorded in the audit log.</li></ol>
+</aside>
+</div>
+{% endblock %}

@@ -5,6 +5,8 @@ from django.core.validators import MaxLengthValidator
 from django.db import models
 from django.utils import timezone
 
+from tutormatch.storage import private_storage
+
 
 class Booking(models.Model):
     """A session request from a student to a tutor for one subject."""
@@ -29,6 +31,12 @@ class Booking(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    # Cancellation record (cancellation policy)
+    cancelled_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="cancellations")
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancel_reason = models.CharField(max_length=300, blank=True)
+    is_late_cancellation = models.BooleanField("late cancellation", default=False)
 
     class Meta:
         ordering = ["date", "start_time"]
@@ -56,6 +64,21 @@ class Booking(models.Model):
     def end_time(self):
         return self.end_dt.time()
 
+    @property
+    def starts_at(self):
+        """Start as an aware datetime in Asia/Manila (the project time zone)."""
+        return timezone.make_aware(self.start_dt)
+
+    @property
+    def ends_at(self):
+        return timezone.make_aware(self.end_dt)
+
+    def other_party(self, user):
+        return self.tutor if user.pk == self.student_id else self.student
+
+    def is_party(self, user):
+        return user.pk in (self.student_id, self.tutor_id)
+
     # What the owner may still do, depending on status
     @property
     def can_edit(self):
@@ -63,7 +86,14 @@ class Booking(models.Model):
 
     @property
     def can_cancel(self):
-        return self.status in (self.Status.PENDING, self.Status.CONFIRMED)
+        """Pending requests can always be withdrawn; confirmed ones only outside the cancellation window."""
+        from .policy import can_cancel_freely
+        return self.status == self.Status.PENDING or can_cancel_freely(self)
+
+    @property
+    def in_late_window(self):
+        from .policy import in_late_window
+        return in_late_window(self)
 
     @property
     def can_delete(self):
@@ -139,3 +169,98 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.title} -> {self.user}"
+
+
+class RescheduleRequest(models.Model):
+    """A proposed new time for a confirmed session. The other person has to accept it."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting for reply"
+        ACCEPTED = "accepted", "Accepted"
+        DECLINED = "declined", "Declined"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name="reschedules")
+    proposed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    date = models.DateField()
+    start_time = models.TimeField()
+    old_date = models.DateField()
+    old_start_time = models.TimeField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.UniqueConstraint(fields=["booking"], condition=models.Q(status="pending"),
+                                               name="one_pending_reschedule_per_booking")]
+
+    def __str__(self):
+        return f"Move {self.booking_id} to {self.date} {self.start_time}"
+
+
+def report_upload_to(instance, filename):
+    return f"reports/{filename}"
+
+
+class Report(models.Model):
+    """A problem reported about a session (or, later, a chat)."""
+
+    class Reason(models.TextChoices):
+        TUTOR_NO_SHOW = "tutor_no_show", "The tutor didn’t show up"
+        STUDENT_NO_SHOW = "student_no_show", "The student didn’t show up"
+        INAPPROPRIATE = "inappropriate", "Inappropriate behaviour"
+        PAYMENT = "payment", "Payment issue"
+        OTHER = "other", "Other"
+
+    class Status(models.TextChoices):
+        RECEIVED = "received", "Received"
+        UNDER_REVIEW = "under_review", "Under review"
+        RESOLVED = "resolved", "Resolved"
+
+    class Response(models.TextChoices):
+        NONE = "", "No reply yet"
+        CONFIRMED = "confirmed", "Confirmed"
+        DISPUTED = "disputed", "Disputed"
+
+    NO_SHOWS = (Reason.TUTOR_NO_SHOW, Reason.STUDENT_NO_SHOW)
+
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports_made")
+    reported_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports_against")
+    booking = models.ForeignKey(Booking, null=True, blank=True, on_delete=models.SET_NULL, related_name="reports")
+    conversation = models.ForeignKey("chat.Conversation", null=True, blank=True, on_delete=models.SET_NULL,
+                                     related_name="reports")
+    reason = models.CharField(max_length=20, choices=Reason.choices)
+    description = models.TextField(max_length=2000, validators=[MaxLengthValidator(2000)])
+    screenshot = models.FileField(upload_to=report_upload_to, storage=private_storage, blank=True)
+    status = models.CharField(max_length=15, choices=Status.choices, default=Status.RECEIVED)
+    # The other side's answer to a no-show report (asked within 48 hours)
+    response = models.CharField(max_length=10, choices=Response.choices, blank=True, default="")
+    response_note = models.TextField(max_length=1000, blank=True)
+    response_due = models.DateTimeField(null=True, blank=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+    no_show_confirmed = models.BooleanField(default=False)
+    # Outcome
+    resolution = models.CharField(max_length=30, blank=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["status", "created_at"]), models.Index(fields=["reported_user", "created_at"])]
+
+    def __str__(self):
+        return f"{self.get_reason_display()} ({self.reporter} about {self.reported_user})"
+
+    @property
+    def is_no_show(self):
+        return self.reason in self.NO_SHOWS
+
+    @property
+    def awaiting_response(self):
+        return self.is_no_show and not self.response and self.response_due and timezone.now() < self.response_due
+
+    @property
+    def response_expired(self):
+        return self.is_no_show and not self.response and self.response_due and timezone.now() >= self.response_due

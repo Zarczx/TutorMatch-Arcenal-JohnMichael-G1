@@ -1,0 +1,80 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}{{ b.subject.name }} session · TutorMatch{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'booking_list' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>{% if is_tutor %}Booking requests{% else %}My bookings{% endif %}</a>
+<div class="page-head"><div><h1>{{ b.subject.name }}</h1>
+  <p class="sub">{{ b.date|date:"l, M j, Y" }}, {{ b.start_time|time:"g:i A" }} to {{ b.end_time|time:"g:i A" }}</p></div>
+  <span class="pill st-{{ b.status }} lg-pill">{{ b.get_status_display }}{% if b.is_late_cancellation %} (late){% endif %}</span></div>
+
+{% if reschedule %}
+<div class="panel notice{% if reschedule.proposed_by_id != user.pk %} notice-action{% endif %}" data-reveal>
+  <svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>
+  <div><b>{% if reschedule.proposed_by_id == user.pk %}You proposed a new time{% else %}{{ reschedule.proposed_by.full_name }} proposed a new time{% endif %}</b>
+    <p>{{ reschedule.old_date|date:"D, M j" }} at {{ reschedule.old_start_time|time:"g:i A" }} <span aria-hidden="true">→</span><span class="sr-only">to</span> <b>{{ reschedule.date|date:"D, M j" }} at {{ reschedule.start_time|time:"g:i A" }}</b>. The session stays at the current time until {% if reschedule.proposed_by_id == user.pk %}{{ other.first_name|default:other.username }} accepts{% else %}you accept{% endif %}.</p></div>
+  <div class="b-actions">{% if reschedule.proposed_by_id == user.pk %}
+    <form method="post" action="{% url 'reschedule_respond' reschedule.pk %}">{% csrf_token %}<input type="hidden" name="action" value="withdraw"><button class="btn sm secondary" type="submit">Withdraw</button></form>
+  {% else %}
+    <form method="post" action="{% url 'reschedule_respond' reschedule.pk %}">{% csrf_token %}<input type="hidden" name="action" value="accept"><button class="btn sm" type="submit">Accept new time</button></form>
+    <form method="post" action="{% url 'reschedule_respond' reschedule.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button class="btn sm secondary" type="submit">Decline</button></form>
+  {% endif %}</div>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="stack">
+  <section class="panel" data-reveal>
+    <div class="person">{% include 'partials/avatar.html' with u=other size='sm' %}<div><small>{% if is_tutor %}Student{% else %}Tutor{% endif %}</small>
+      <b>{% if is_tutor %}{{ other.full_name }}{% else %}<a href="{% url 'tutor_detail' other.pk %}">{{ other.full_name }}</a>{% endif %}</b></div></div>
+    <dl class="profile-grid mt-6">
+      <div><dt>Date</dt><dd>{{ b.date|date:"D, M j, Y" }}</dd></div>
+      <div><dt>Time</dt><dd>{{ b.start_time|time:"g:i A" }} to {{ b.end_time|time:"g:i A" }} ({{ b.get_duration_display }})</dd></div>
+      {% if not is_tutor and b.tutor.hourly_rate %}<div><dt>Rate</dt><dd>₱{{ b.tutor.hourly_rate|floatformat:0 }} per hour, paid to your tutor</dd></div>{% endif %}
+      <div><dt>Requested</dt><dd>{{ b.created_at|date:"M j, g:i A" }}</dd></div>
+      {% if b.notes %}<div class="wide"><dt>Note from {% if is_tutor %}the student{% else %}you{% endif %}</dt><dd>“{{ b.notes }}”</dd></div>{% endif %}
+      {% if b.status == 'cancelled' %}<div class="wide"><dt>Cancelled</dt><dd>{% if b.cancelled_by %}By {% if b.cancelled_by_id == user.pk %}you{% else %}{{ b.cancelled_by.full_name }}{% endif %} on {{ b.cancelled_at|date:"M j, g:i A" }}{% if b.is_late_cancellation %}, inside the cancellation window{% endif %}.{% endif %}{% if b.cancel_reason %} Reason: “{{ b.cancel_reason }}”{% endif %}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="panel policy" data-reveal>
+    <h3>Cancellation policy</h3>
+    <p class="sub flush mt-2">{{ policy_line }}</p>
+    {% if b.status == 'confirmed' %}<p class="policy-when"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span>{% if can_cancel_freely %}Free cancellation until <b>{{ cutoff|date:"D, M j, g:i A" }}</b>{% else %}The free cancellation window closed on {{ cutoff|date:"D, M j, g:i A" }}{% endif %}</span></p>{% endif %}
+  </section>
+  </div>
+
+  <aside class="panel actions-panel" data-reveal>
+    <h3>What you can do</h3>
+    <div class="action-list">
+    {% if b.status == 'pending' %}
+      {% if is_tutor %}
+        <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="confirm"><button class="btn block" type="submit">Confirm request</button></form>
+        <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="decline"><button class="btn block secondary" type="submit">Decline</button></form>
+      {% else %}
+        <a class="btn block secondary" href="{% url 'booking_update' b.pk %}">Edit request</a>
+        <form method="post" action="{% url 'booking_cancel' b.pk %}">{% csrf_token %}<button class="btn block secondary" type="submit">Withdraw request</button></form>
+        <p class="help">Pending requests can be withdrawn at any time.</p>
+      {% endif %}
+    {% elif b.status == 'confirmed' %}
+      {% if can_cancel_freely %}
+        {% if not reschedule %}<a class="btn block secondary" href="{% url 'reschedule_create' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Propose a new time</a>{% endif %}
+        <details class="cancel-box"><summary class="btn block secondary">Cancel session</summary>
+          <form method="post" action="{% url 'booking_cancel' b.pk %}">{% csrf_token %}
+            {% include 'partials/field.html' with f=cancel_form.reason %}
+            <button class="btn sm danger" type="submit">Cancel this session</button></form></details>
+      {% elif in_late_window %}
+        <button class="btn block secondary" type="button" disabled aria-describedby="window-note">Cancel session</button>
+        <p class="help" id="window-note">{{ window_note }}</p>
+        <a class="btn block accent" href="{% url 'booking_late_cancel' b.pk %}">Can’t make it?</a>
+      {% endif %}
+      {% if is_tutor and b.can_complete %}<form method="post" action="{% url 'booking_complete' b.pk %}">{% csrf_token %}<button class="btn block" type="submit">Mark completed</button></form>{% endif %}
+    {% elif b.status == 'completed' %}
+      {% if is_tutor and not b.log %}<a class="btn block" href="{% url 'session_log' b.pk %}">Log session</a>{% endif %}
+      {% if not is_tutor and not b.review %}<a class="btn block" href="{% url 'review_create' b.pk %}">Leave a review</a>{% endif %}
+    {% endif %}
+    {% if b.status == 'confirmed' or b.status == 'completed' %}<a class="btn block secondary" href="{% url 'chat_start' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Message {{ other.first_name|default:other.username }}</a>{% endif %}
+    {% if can_report %}<a class="btn block ghost danger" href="{% url 'report_create' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg>Report a problem</a>{% endif %}
+    </div>
+    {% if reports %}<h3 class="mt-6">Your reports</h3>
+      {% for r in reports %}<a class="item" href="{% url 'report_detail' r.pk %}"><div>{{ r.get_reason_display }}<small>{{ r.created_at|date:"M j" }}</small></div><span class="pill st-{{ r.status }}">{{ r.get_status_display }}</span></a>{% endfor %}{% endif %}
+  </aside>
+</div>
+{% endblock %}

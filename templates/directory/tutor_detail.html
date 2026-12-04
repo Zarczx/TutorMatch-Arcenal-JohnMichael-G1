@@ -1,10 +1,11 @@
 {% extends 'accounts/app_base.html' %}
 {% block title %}{{ tutor.full_name }} · TutorMatch{% endblock %}
 {% block content %}
+{% if user == tutor and tutor.tutor_status != 'approved' %}{% include 'partials/tutor_status.html' %}{% endif %}
 {% if user.role == 'student' %}<a class="crumb" href="{% url 'tutor_list' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>All tutors</a>{% endif %}
 <section class="panel profile-hero" data-reveal data-tour="public-hero">
   {% include 'partials/avatar.html' with u=tutor %}
-  <div><h1>{{ tutor.full_name }}</h1>
+  <div><h1>{{ tutor.full_name }}{% if tutor.tutor_status == 'approved' %} <span class="verified"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Verified</span>{% endif %}</h1>
     <div class="mt-2">{% include 'partials/stars.html' with value=tutor.avg_rating count=tutor.review_count lg=True %}</div>
     <p class="sub flush">{% if tutor.hourly_rate %}₱{{ tutor.hourly_rate|floatformat:0 }} per hour{% else %}Rate not set{% endif %}, {{ tutor.sessions_done }} session{{ tutor.sessions_done|pluralize }} completed</p></div>
   {% if user.role == 'student' and subjects %}<a class="btn" href="{% url 'booking_create' tutor.pk %}" data-tour="book-btn">Book a session</a>

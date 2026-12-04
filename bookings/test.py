@@ -16,15 +16,15 @@ class BookingTests(TestCase):
     def setUp(self):
         self.student = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student", first_name="Maria", last_name="Santos")
         self.other = User.objects.create_user("juan", "juan@cit.edu", PW, email_verified=True, role="student", first_name="Juan", last_name="Cruz")
-        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", first_name="Carlo", last_name="Reyes")
-        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, email_verified=True, role="tutor", first_name="Ana", last_name="Lim")
+        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", tutor_status="approved", first_name="Carlo", last_name="Reyes")
+        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, email_verified=True, role="tutor", tutor_status="approved", first_name="Ana", last_name="Lim")
         self.math = Subject.objects.create(name="Math")
         self.art = Subject.objects.create(name="Art")
         self.math.tutors.add(self.tutor)
         self.day = timezone.localdate() + timedelta(days=3)
 
     def data(self, **over):
-        d = dict(subject=self.math.pk, date=self.day.isoformat(), start_time="10:00", duration=60, notes="Help")
+        d = dict(subject=self.math.pk, date=self.day.isoformat(), start_time="10:00", duration=60, notes="Help", accept_policy="on")
         d.update(over)
         return d
 

@@ -1,0 +1,43 @@
+{% extends 'staff/base.html' %}
+{% block title %}Review {{ t.full_name }} · TutorMatch{% endblock %}
+{% block staff %}
+<a class="crumb" href="{% url 'staff:tutors' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Tutor approval</a>
+<section class="panel profile-hero" data-reveal>
+  {% include 'partials/avatar.html' with u=t %}
+  <div><h1>{{ t.full_name }}{% if t.is_approved_tutor %} <span class="verified"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Verified</span>{% endif %}</h1>
+    <p class="sub flush">{{ t.email }}{% if t.email_verified %} (confirmed){% else %} (not confirmed yet){% endif %} · joined {{ t.date_joined|date:"M j, Y" }} · {{ t.get_year_level_display|default:"year not set" }}</p>
+    <p class="mt-2"><span class="pill {% if t.tutor_status == 'approved' %}st-completed{% elif t.tutor_status == 'pending_review' %}st-pending{% else %}st-cancelled{% endif %}">{{ t.get_tutor_status_display }}</span>{% if t.tutor_status_reason %} <span class="sub flush">“{{ t.tutor_status_reason }}”</span>{% endif %}</p></div>
+  <a class="btn sm secondary" href="{% url 'staff:user' t.pk %}">User record</a>
+</section>
+<div class="grid-2">
+  <div class="stack">
+    <section class="panel" data-reveal><h3>Profile preview</h3>
+      <dl class="kv"><dt>Rate</dt><dd>{% if t.hourly_rate %}₱{{ t.hourly_rate|floatformat:0 }} per hour{% if t.hourly_rate > site.max_hourly_rate or t.hourly_rate < site.min_hourly_rate %} <span class="pill st-pending">Outside ₱{{ site.min_hourly_rate|floatformat:0 }}–₱{{ site.max_hourly_rate|floatformat:0 }}</span>{% endif %}{% else %}Not set{% endif %}</dd>
+        <dt>Contact</dt><dd>{{ t.phone|default:"Not set" }}</dd>
+        <dt>Subjects</dt><dd>{% for s in t.teaches.all %}{{ s.label }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</dd>
+        <dt>Availability</dt><dd>{% for s in t.slots.all %}{{ s.short_day }} {{ s.start_time|time:"g:i" }}-{{ s.end_time|time:"g:i A" }}{% if not forloop.last %}, {% endif %}{% empty %}Not set{% endfor %}</dd></dl>
+      <h3 class="mt-6">Bio</h3><p class="mt-2 pre">{{ t.bio|default:"No bio yet." }}</p></section>
+    <section class="panel" data-reveal><h3>Proof of grades or dean’s list</h3>
+      {% if proofs %}<div class="file-list">{% for p in proofs %}<div class="file-row"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><a href="{% url 'proof_file' p.pk %}" target="_blank" rel="noopener">{{ p.original_name }}</a><small>{{ p.uploaded_at|date:"M j" }}</small></div>{% endfor %}</div>
+      <p class="help">Files open in a new tab through a link that expires after 5 minutes.</p>
+      {% else %}<p class="sub flush mt-2">The tutor hasn’t uploaded proof yet. Ask for it with “Request changes”.</p>{% endif %}</section>
+  </div>
+  <aside class="stack">
+    <section class="panel" data-reveal><h3>Decision</h3><p class="sub flush mt-2">Every action notifies the tutor in the app and by email, and goes in the audit log.</p>
+      <div class="action-tabs mt-3">
+        {% if t.tutor_status != 'approved' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="approve">
+          <button class="btn block" type="submit"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Approve and add Verified badge</button></form>{% endif %}
+        {% if t.tutor_status != 'approved' %}
+        <details{% if form.errors and request.POST.action == 'changes' %} open{% endif %}><summary>Request changes</summary>
+          <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="changes">{% include 'partials/field.html' with f=form.note %}<button class="btn sm secondary" type="submit">Send request</button></form></details>
+        <details{% if form.errors and request.POST.action == 'reject' %} open{% endif %}><summary>Reject</summary>
+          <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="reject">{% include 'partials/field.html' with f=form.note %}<button class="btn sm danger" type="submit">Reject application</button></form></details>
+        {% else %}
+        <details{% if form.errors %} open{% endif %}><summary>Revoke approval</summary>
+          <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="revoke">{% include 'partials/field.html' with f=form.note %}<button class="btn sm danger" type="submit">Revoke approval</button></form></details>
+        {% endif %}
+      </div></section>
+    <section class="panel" data-reveal><h3>History</h3><div class="mt-2">{% include 'staff/_audit.html' with items=history %}</div></section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'accounts/app_base.html' %}
+{% block title %}Can’t make it? · TutorMatch{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'booking_detail' b.pk %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to the session</a>
+<div class="page-head"><div><h1>Can’t make it?</h1>
+<p class="sub">{{ b.subject.name }} with {% if user.pk == b.student_id %}{{ b.tutor.full_name }}{% else %}{{ b.student.full_name }}{% endif %}, {{ b.date|date:"D, M j" }} at {{ b.start_time|time:"g:i A" }}</p></div></div>
+<div class="grid-2">
+<form method="post" class="panel" novalidate data-reveal>{% csrf_token %}
+  <div class="msg warn" role="note">{{ window_note }} You can still cancel, but it will be recorded as a <b>late cancellation</b>.</div>
+  {% include 'partials/field.html' with f=form.reason %}
+  <div class="btn-row"><button class="btn danger" type="submit">Cancel late and notify them</button><a class="btn secondary" href="{% url 'booking_detail' b.pk %}">Keep the session</a></div>
+</form>
+<aside class="panel" data-reveal>
+  <h3>What happens next</h3>
+  <ol class="steps-list"><li>{% if user.pk == b.student_id %}{{ b.tutor.first_name }}{% else %}{{ b.student.first_name }}{% endif %} is told right away, in the app and by email, with your reason.</li>
+    <li>The session moves to Cancelled and is marked as late.</li>
+    <li>It counts on your record. {{ counts.threshold }} late cancellations within {{ counts.days }} days sends your account for a staff review.</li></ol>
+  <p class="sub flush mt-3">Your late cancellations in the last {{ counts.days }} days: <b>{{ counts.late }}</b></p>
+</aside>
+</div>
+{% endblock %}

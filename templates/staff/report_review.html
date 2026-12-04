@@ -1,0 +1,49 @@
+{% extends 'staff/base.html' %}
+{% block title %}Report · TutorMatch{% endblock %}
+{% block staff %}
+<a class="crumb" href="{% url 'staff:reports' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Reports</a>
+<div class="page-head"><div><h1>{{ r.get_reason_display }}</h1><p class="sub">Received {{ r.created_at|date:"D, M j, Y, g:i A" }}</p></div>
+  <span class="pill st-{{ r.status }} lg-pill">{{ r.get_status_display }}{% if r.resolution %}: {{ r.resolution }}{% endif %}</span></div>
+<div class="grid-2 even">
+  <section class="panel" data-reveal><small class="sub flush">Reported user</small>
+    <div class="person mt-2">{% include 'partials/avatar.html' with u=r.reported_user size='sm' %}<div><b><a href="{% url 'staff:user' r.reported_user_id %}">{{ r.reported_user.full_name }}</a></b><small>{{ r.reported_user.get_role_display }} · {{ r.reported_user.email }}</small></div></div>
+    <dl class="kv"><dt>Late cancellations</dt><dd>{{ reported_strikes.late }} in {{ reported_strikes.days }} days</dd><dt>Confirmed no-shows</dt><dd>{{ reported_strikes.no_shows }}</dd>
+      <dt>Flag</dt><dd>{{ r.reported_user.flag_reason|default:"None" }}</dd><dt>Account</dt><dd>{% if r.reported_user.is_banned %}Banned{% elif r.reported_user.is_suspended %}Suspended until {{ r.reported_user.suspended_until|date:"M j, g:i A" }}{% else %}Active{% endif %}</dd></dl>
+    {% if other_reports %}<p class="help">Other reports about this user: {% for o in other_reports %}<a href="{% url 'staff:report' o.pk %}">{{ o.get_reason_display }} ({{ o.created_at|date:"M j" }})</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </section>
+  <section class="panel" data-reveal><small class="sub flush">Reported by</small>
+    <div class="person mt-2">{% include 'partials/avatar.html' with u=r.reporter size='sm' %}<div><b><a href="{% url 'staff:user' r.reporter_id %}">{{ r.reporter.full_name }}</a></b><small>{{ r.reporter.get_role_display }} · {{ r.reporter.email }}</small></div></div>
+    <dl class="kv"><dt>Late cancellations</dt><dd>{{ reporter_strikes.late }}</dd><dt>Confirmed no-shows</dt><dd>{{ reporter_strikes.no_shows }}</dd></dl>
+  </section>
+</div>
+<div class="grid-2">
+  <div class="stack">
+    <section class="panel" data-reveal><h3>What happened</h3>
+      {% if r.booking %}<p class="sub flush mt-2">Session: {{ r.booking.subject.name }} with {{ r.booking.tutor.full_name }} (tutor) and {{ r.booking.student.full_name }} (student), {{ r.booking.date|date:"D, M j" }}, {{ r.booking.start_time|time:"g:i A" }} to {{ r.booking.end_time|time:"g:i A" }}, {{ r.booking.get_status_display|lower }}{% if r.booking.is_late_cancellation %} (late cancellation){% endif %}.</p>{% endif %}
+      <p class="mt-3 pre">{{ r.description }}</p>
+      {% if r.screenshot %}<a href="{% url 'report_file' r.pk %}" target="_blank" rel="noopener"><img class="shot" src="{% url 'report_file' r.pk %}" alt="Screenshot attached to the report"></a>{% endif %}
+    </section>
+    {% if r.is_no_show %}<section class="panel" data-reveal><h3>The other side’s reply</h3>
+      {% if r.response %}<p class="mt-2"><span class="pill {% if r.response == 'confirmed' %}st-completed{% else %}st-pending{% endif %}">{{ r.get_response_display }}</span> {{ r.responded_at|date:"M j, g:i A" }}</p>{% if r.response_note %}<p class="mt-2 pre">“{{ r.response_note }}”</p>{% endif %}
+      {% elif r.response_expired %}<p class="sub flush mt-2">No reply by the deadline ({{ r.response_due|date:"M j, g:i A" }}).</p>
+      {% else %}<p class="sub flush mt-2">Waiting until {{ r.response_due|date:"M j, g:i A" }}.</p>{% endif %}</section>{% endif %}
+    {% if chat %}{% include 'staff/_chat.html' %}{% endif %}
+  </div>
+  <aside class="stack">
+    <section class="panel" data-reveal><h3>Decision</h3>
+      {% if r.status == 'received' %}<form method="post" class="mt-3">{% csrf_token %}<input type="hidden" name="start_review" value="1"><button class="btn block secondary" type="submit">Start review (tells the reporter)</button></form>{% endif %}
+      {% if r.status != 'resolved' %}
+      <form method="post" class="mt-3" novalidate>{% csrf_token %}
+        <fieldset class="plain reason-list{% if form.action.errors %} has-error{% endif %}"><legend>{{ form.action.label }}</legend>{% for radio in form.action %}<label class="check-row">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}{% for e in form.action.errors %}<p class="fe">{{ e }}</p>{% endfor %}</fieldset>
+        {% include 'partials/field.html' with f=form.days %}
+        {% include 'partials/field.html' with f=form.note %}
+        {% if r.is_no_show and not r.no_show_confirmed %}<div class="field"><label class="check">{{ form.confirm_no_show }} {{ form.confirm_no_show.label }}</label></div>{% endif %}
+        <button class="btn block" type="submit">Resolve report</button>
+        <p class="help">Days is only used for a suspension. The note goes in the audit log, and the user sees it if you warn, suspend or ban them.</p>
+      </form>
+      {% else %}<p class="sub flush mt-2">Resolved {{ r.resolved_at|date:"M j, g:i A" }}.</p>{% endif %}
+    </section>
+    <section class="panel" data-reveal><h3>History</h3><div class="mt-2">{% include 'staff/_audit.html' with items=history %}</div></section>
+  </aside>
+</div>
+{% endblock %}

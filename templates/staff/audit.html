@@ -1,0 +1,15 @@
+{% extends 'staff/base.html' %}
+{% block title %}Audit log · TutorMatch{% endblock %}
+{% block staff %}
+<div class="page-head"><div><h1>Audit log</h1><p class="sub">Every staff action: who, what, when and the note. It can’t be edited or deleted.</p></div></div>
+<form method="get" class="panel filter-row" data-reveal><div class="field"><label for="a-kind">Action</label><select id="a-kind" name="kind"><option value="">All actions</option>{% for v, l in kinds %}<option value="{{ v }}"{% if kind == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div><button class="btn" type="submit">Filter</button></form>
+<section class="panel" data-reveal>
+{% if pager.object_list %}<div class="table-wrap"><table class="table">
+  <thead><tr><th>When</th><th>Staff</th><th>Action</th><th>About</th><th>Note</th></tr></thead>
+  <tbody>{% for a in pager.object_list %}<tr><td>{{ a.created_at|date:"M j, Y, g:i A" }}</td><td>{{ a.actor.full_name }}</td><td><b>{{ a.get_kind_display }}</b></td>
+    <td>{% if a.target_user %}<a href="{% url 'staff:user' a.target_user_id %}">{{ a.target_user.full_name }}</a>{% endif %}{% if a.report %} <a href="{% url 'staff:report' a.report_id %}">report #{{ a.report_id }}</a>{% endif %}{% if a.subject %} {{ a.subject.name }}{% endif %}</td>
+    <td>{{ a.note }}</td></tr>{% endfor %}</tbody></table></div>
+  {% include 'staff/_pager.html' %}
+{% else %}<div class="empty"><h3>No actions yet</h3></div>{% endif %}
+</section>
+{% endblock %}

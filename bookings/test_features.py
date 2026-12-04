@@ -19,8 +19,8 @@ class FeatureBase(TestCase):
     def setUp(self):
         self.student = User.objects.create_user("maria", "maria@cit.edu", PW, email_verified=True, role="student", first_name="Maria", last_name="Santos")
         self.other = User.objects.create_user("juan", "juan@cit.edu", PW, email_verified=True, role="student", first_name="Juan", last_name="Cruz")
-        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", first_name="Carlo", last_name="Reyes")
-        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, email_verified=True, role="tutor", first_name="Ana", last_name="Lim")
+        self.tutor = User.objects.create_user("carlo", "carlo@cit.edu", PW, email_verified=True, role="tutor", tutor_status="approved", first_name="Carlo", last_name="Reyes")
+        self.tutor2 = User.objects.create_user("ana", "ana@cit.edu", PW, email_verified=True, role="tutor", tutor_status="approved", first_name="Ana", last_name="Lim")
         self.math = Subject.objects.create(name="Math")
         self.math.tutors.add(self.tutor, self.tutor2)
 
@@ -152,7 +152,7 @@ class NotificationTests(FeatureBase):
         self.login("maria")
         day = timezone.localdate() + timedelta(days=3)
         self.client.post(reverse("booking_create", args=[self.tutor.pk]),
-                         dict(subject=self.math.pk, date=day.isoformat(), start_time="10:00", duration=60))
+                         dict(subject=self.math.pk, date=day.isoformat(), start_time="10:00", duration=60, accept_policy="on"))
         self.assertTrue(Notification.objects.filter(user=self.tutor, title="New session request", is_read=False).exists())
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["carlo@cit.edu"])
@@ -238,7 +238,7 @@ class AvailabilityBookingTests(FeatureBase):
         AvailabilitySlot.objects.create(tutor=self.tutor, day_of_week=day.isoweekday(), start_time=time(13), end_time=time(16))
         self.login("maria")
         url = reverse("booking_create", args=[self.tutor.pk])
-        data = dict(subject=self.math.pk, date=day.isoformat(), duration=60)
+        data = dict(subject=self.math.pk, date=day.isoformat(), duration=60, accept_policy="on")
         self.assertContains(self.client.post(url, dict(data, start_time="10:00")), "outside the tutor’s weekly availability")
         self.assertContains(self.client.post(url, dict(data, start_time="15:30")), "outside the tutor’s weekly availability")
         self.assertRedirects(self.client.post(url, dict(data, start_time="14:00")), reverse("booking_list"))
@@ -247,7 +247,7 @@ class AvailabilityBookingTests(FeatureBase):
 
 class TopRatedTutorTests(FeatureBase):
     def test_unrated_tutors_are_listed_last(self):
-        newcomer = User.objects.create_user("abi", "abi@cit.edu", PW, email_verified=True, role="tutor", first_name="Abigail", last_name="Larawan")
+        newcomer = User.objects.create_user("abi", "abi@cit.edu", PW, email_verified=True, role="tutor", tutor_status="approved", first_name="Abigail", last_name="Larawan")
         self.math.tutors.add(newcomer)
         Review.objects.create(booking=self.make(tutor=self.tutor2), rating=5)
         Review.objects.create(booking=self.make(), rating=3)

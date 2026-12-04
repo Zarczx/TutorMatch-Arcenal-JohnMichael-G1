@@ -18,7 +18,7 @@ def landing(request):
     avg = Review.objects.aggregate(a=Avg("rating"))["a"]
     return render(request, "landing.html", {
         "tutor_count": bookable_tutors().count(),
-        "subject_names": list(Subject.objects.values_list("name", flat=True)[:16]),
+        "subject_names": list(Subject.active.values_list("name", flat=True)[:16]),
         "session_count": Booking.objects.filter(status="completed").count(),
         "avg_rating": round(avg, 1) if avg else None,
     })

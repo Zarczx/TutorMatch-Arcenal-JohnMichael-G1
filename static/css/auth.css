@@ -62,3 +62,4 @@
 form.inline{display:inline}
 .linkish{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--teal);cursor:pointer}
 .linkish:hover{text-decoration:underline}
+.warn-mark{background:var(--amber-soft);color:var(--amber)}

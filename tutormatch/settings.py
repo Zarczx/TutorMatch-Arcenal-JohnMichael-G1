@@ -31,6 +31,8 @@ RENDER_EXTERNAL_HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME")
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+# Full site address for links in emails sent outside a request (chat unread emails).
+SITE_URL = os.getenv("SITE_URL") or (f"https://{RENDER_EXTERNAL_HOSTNAME}" if RENDER_EXTERNAL_HOSTNAME else "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -39,9 +41,12 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "core",
     "accounts",
     "directory",
     "bookings",
+    "staff",
+    "chat",
 ]
 
 MIDDLEWARE = [
@@ -67,6 +72,8 @@ TEMPLATES = [{
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
         "bookings.context_processors.unread_notifications",
+        "staff.context_processors.staff_counts",
+        "chat.context_processors.chat_unread",
     ]},
 }]
 
@@ -117,8 +124,15 @@ MEDIA_ROOT = BASE_DIR / "media"
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "").strip()
 SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "avatars").strip()
+# Private uploads (report screenshots, proof of grades, chat images) never get a public URL: a private
+# Supabase bucket in production, a folder outside MEDIA_ROOT locally. See tutormatch/files.py.
+SUPABASE_PRIVATE_BUCKET = os.getenv("SUPABASE_PRIVATE_BUCKET", "private-uploads").strip()
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+STORAGES["private"] = {"BACKEND": "django.core.files.storage.FileSystemStorage",
+                       "OPTIONS": {"location": PRIVATE_MEDIA_ROOT, "base_url": "/private-not-served/"}}
 if SUPABASE_URL and SUPABASE_SERVICE_KEY and not TESTING:
     STORAGES["default"] = {"BACKEND": "tutormatch.storage.SupabaseStorage"}
+    STORAGES["private"] = {"BACKEND": "tutormatch.storage.PrivateSupabaseStorage"}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"

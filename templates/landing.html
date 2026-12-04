@@ -60,20 +60,6 @@
 
     <div class="stage" aria-hidden="true">
       <div class="owl-wrap"><img class="owl" src="{% static 'img/owl.webp' %}" alt="" width="366" height="386" fetchpriority="high"><span class="gnd"></span></div>
-      <div class="hcard c-tutor">
-        <div class="mini-head"><span class="avatar xs">CR</span><div><b>Carlo Reyes</b><small>Data Structures, Algorithms</small></div></div>
-        <div class="mini-row"><span class="stars" style="--r:4.9;--size:14px"></span><span>4.9</span><span class="mini-price">₱150/hour</span></div>
-        <div class="days"><span class="on">Mo</span><span>Tu</span><span class="on">We</span><span>Th</span><span class="on">Fr</span><span class="on">Sa</span><span>Su</span></div>
-      </div>
-      <div class="hcard c-confirm">
-        <span class="mini-icon"><svg class="i"><use href="#i-check"/></svg></span>
-        <div><b>Session confirmed</b><small>Saturday, 2:00 PM. Check your email.</small></div>
-      </div>
-      <div class="hcard c-progress">
-        <b>Recursion</b><small>Understanding, out of 10</small>
-        <div class="mini-bars"><span style="--h:40%" class="before"></span><span style="--h:80%"></span></div>
-        <div class="mini-lbl"><span>Before 4</span><span>After 8</span></div>
-      </div>
     </div>
   </div>
   </div>
@@ -151,10 +137,10 @@
 
 <footer class="lfoot">
   <div class="lfoot-in">
-    <div class="lfoot-brand"><a class="logo" href="#top"><img src="{% static 'img/head-96.webp' %}" alt="" width="36" height="36" loading="lazy">TutorMatch</a>
-      <p>Peer tutoring for CIT-U students. Payments are settled directly between student and tutor.</p></div>
+    <a class="logo" href="#top"><img src="{% static 'img/head-96.webp' %}" alt="" width="24" height="24" loading="lazy">TutorMatch</a>
+    <small class="lfoot-copy">© {% now "Y" %} TutorMatch, CIT-U</small>
     <nav class="lfoot-links" aria-label="Footer"><a href="#how">How it works</a><a href="{% url 'login' %}">Log in</a><a href="{% url 'register' %}">Create account</a></nav>
-    <div class="lfoot-bottom"><small>© {% now "Y" %} TutorMatch, Cebu Institute of Technology – University</small>{% include 'partials/theme_toggle.html' %}</div>
+    {% include 'partials/theme_toggle.html' %}
   </div>
 </footer>
 {% endblock %}
@@ -163,4 +149,4 @@
 <script src="{% static 'vendor/ScrollTrigger.min.js' %}" defer></script>
 <script src="{% static 'js/landing.js' %}" defer></script>
 {% endblock %}
-{% block weng %}{% include 'partials/weng.html' %}{% endblock %}
+{% block weng %}{% include 'partials/weng.html' with on_landing=True %}{% endblock %}

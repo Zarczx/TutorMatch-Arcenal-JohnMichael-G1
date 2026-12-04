@@ -261,7 +261,7 @@
     }
     hint.hidden = false;
     clearTimeout(hintTimer);
-    hintTimer = setTimeout(closeHint, 12000);
+    hintTimer = setTimeout(closeHint, 20000);
   };
 
   const setSound = (on) => {
@@ -346,6 +346,7 @@
   btn.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
   $('[data-weng-close]', menu).addEventListener('click', () => closeMenu());
   $('[data-weng-hint-close]', hint).addEventListener('click', closeHint);
+  $('span', hint).addEventListener('click', openMenu);
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { e.stopPropagation(); closeMenu(); } });
   document.addEventListener('click', (e) => { if (!menu.hidden && !root.contains(e.target)) closeMenu(false); });
 
@@ -598,8 +599,8 @@
       setTimeout(() => {
         if (session.get(K.hint)) return;
         session.set(K.hint, '1');
-        showHint('Not sure what to do? Click me.');
-      }, 8000);
+        showHint('Don’t know what to do? Click me!');
+      }, 3000);
     }
   }
 })();

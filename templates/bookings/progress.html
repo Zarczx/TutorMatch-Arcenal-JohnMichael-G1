@@ -1,27 +1,43 @@
-{% extends 'accounts/app_base.html' %}
+{% extends 'accounts/app_base.html' %}{% load static %}
 {% block title %}My progress · TutorMatch{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/charts.css' %}">{% endblock %}
+{% block scripts %}{% if logs %}{{ timeline|json_script:"progress-data" }}<script src="{% static 'js/progress.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>My progress</h1><p class="sub">How your understanding changed in each session, as logged by your tutors on a 1 to 10 scale.</p></div></div>
+<div class="page-head"><div><h1>My progress</h1><p class="sub">How your understanding changed in each session, as your tutors logged it on a 1 to 10 scale.</p></div></div>
 <div class="stats" data-tour="tiles">
   <div class="stat accent" data-reveal><b data-count="{{ logs|length }}">{{ logs|length }}</b><span>Sessions logged</span></div>
-  <div class="stat" data-reveal style="--d:1"><b>{% if avg_gain is not None %}{% if avg_gain > 0 %}+{% endif %}{{ avg_gain }}{% else %}0{% endif %}</b><span>Average gain per session</span></div>
+  <div class="stat" data-reveal style="--d:1"><b{% if avg_gain is not None %} data-count="{{ avg_gain|stringformat:'.1f' }}"{% if avg_gain > 0 %} data-prefix="+"{% endif %}{% endif %}>{% if avg_gain is not None %}{% if avg_gain > 0 %}+{% endif %}{{ avg_gain|stringformat:'.1f' }}{% else %}0{% endif %}</b><span>Average gain per session</span></div>
   <div class="stat" data-reveal style="--d:2"><b data-count="{{ by_subject|length }}">{{ by_subject|length }}</b><span>Subjects studied</span></div>
   <div class="stat" data-reveal style="--d:3"><b data-count="{{ to_review|length }}">{{ to_review|length }}</b><span>Sessions to review</span></div>
 </div>
 {% if logs %}
-<div class="grid-2">
-  <section class="panel" data-reveal><div class="panel-head"><div><h3>Session by session</h3><p>Oldest first.</p></div>
+<section class="panel" data-tour="by-subject">
+  <div class="panel-head"><div><h3>Understanding by subject</h3><p>Average before and after, out of 10. Biggest improvement first.</p></div>
     <div class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></div></div>
-    {% for l in logs %}<div class="progress-row"><div class="head"><div><b>{{ l.booking.subject.name }}</b><small>{{ l.booking.date|date:"M j, Y" }}, with {{ l.booking.tutor.full_name }}</small></div><span class="gain{% if l.gain < 0 %} neg{% endif %}">{{ l.understanding_before }} to {{ l.understanding_after }}</span></div>
-      <div class="compare"><div class="meter gold" style="--v:{% widthratio l.understanding_before 10 100 %}%"><i></i></div><div class="meter" style="--v:{% widthratio l.understanding_after 10 100 %}%"><i></i></div></div>
-      <p class="hint">Topics: {{ l.topics_covered }}</p></div>{% endfor %}
-  </section>
-  <section class="panel" data-reveal><div class="panel-head"><div><h3>By subject</h3><p>Average understanding before and after.</p></div></div>
-    {% for s in by_subject %}<div class="progress-row"><div class="head"><div><b>{{ s.name }}</b><small>{{ s.n }} session{{ s.n|pluralize }}</small></div><span class="gain{% if s.gain < 0 %} neg{% endif %}">{% if s.gain > 0 %}+{% endif %}{{ s.gain }}</span></div>
-      <div class="compare"><div class="meter gold" style="--v:{% widthratio s.before 10 100 %}%"><i></i></div><div class="meter" style="--v:{% widthratio s.after 10 100 %}%"><i></i></div></div></div>{% endfor %}
-  </section>
-</div>
+  {% include 'partials/dumbbell.html' with rows=by_subject %}
+  <details class="tableview"><summary>Show as a table</summary><div class="tw"><table>
+    <thead><tr><th scope="col">Subject</th><th scope="col">Sessions</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Change</th></tr></thead>
+    <tbody>{% for s in by_subject %}<tr><th scope="row">{{ s.name }}</th><td>{{ s.n }}</td><td>{{ s.before|stringformat:'.1f' }}</td><td>{{ s.after|stringformat:'.1f' }}</td><td>{% if s.gain > 0 %}+{% endif %}{{ s.gain|stringformat:'.1f' }}</td></tr>{% endfor %}</tbody>
+  </table></div></details>
+</section>
+
+<section class="panel" data-tour="over-time">
+  <div class="panel-head"><div><h3>Over time</h3><p>Each logged session, oldest on the left. The shaded band is what you gained.</p></div>
+    <div class="legend"><span><i class="before"></i>Before</span><span><i class="after"></i>After</span></div></div>
+  {% if by_subject|length > 1 %}<div class="chips" role="group" aria-label="Show subject" data-lc-chips>
+    <button type="button" aria-pressed="true" data-subject="">All subjects</button>{% for s in by_subject %}<button type="button" aria-pressed="false" data-subject="{{ s.name }}">{{ s.name }}</button>{% endfor %}
+  </div>{% endif %}
+  <div class="lc" data-lc><noscript><p class="hint">Turn on JavaScript to see this chart, or open the table below.</p></noscript></div>
+  <details class="tableview"><summary>Show as a table</summary><div class="tw"><table>
+    <thead><tr><th scope="col">Date</th><th scope="col">Subject</th><th scope="col">Tutor</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Topics</th></tr></thead>
+    <tbody>{% for l in logs %}<tr><td>{{ l.booking.date|date:"M j, Y" }}</td><th scope="row">{{ l.booking.subject.name }}</th><td>{{ l.booking.tutor.full_name }}</td><td>{{ l.understanding_before }}</td><td>{{ l.understanding_after }}</td><td class="wrap">{{ l.topics_covered }}</td></tr>{% endfor %}</tbody>
+  </table></div></details>
+</section>
 {% else %}
-<div class="panel empty" data-reveal><h3>No sessions logged yet</h3><p>After you complete a session, your tutor records the topics and how your understanding changed. It shows up here.</p><a class="btn sm" href="{% url 'tutor_list' %}">Find a tutor</a></div>
+<section class="panel chart-empty" data-reveal>
+  <div class="panel-head"><div><h3>Understanding by subject</h3><p>An example of what you’ll see, with average before and after out of 10.</p></div></div>
+  <div class="sample">{% include 'partials/dumbbell.html' with rows=sample_rows sample=True %}</div>
+  <div class="over"><div><h3>Your chart starts after your first session</h3><p>When a tutor logs a session, your understanding before and after shows up here, subject by subject.</p><a class="btn" href="{% url 'tutor_list' %}">Find a tutor</a></div></div>
+</section>
 {% endif %}
 {% endblock %}

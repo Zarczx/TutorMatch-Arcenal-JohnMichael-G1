@@ -1,0 +1,93 @@
+/* Progress charts: the dumbbell (understanding by subject) and the line chart (over time).
+   Before is amber, after is teal. Both pairs pass the palette checks against their own surface. */
+:root{--c-before:#B97D06;--c-after:#00866E;--c-grid:#E3EAE8;--c-link:#C5D2CF}
+:root[data-theme="dark"]{--c-before:#C08518;--c-after:#2BA892;--c-grid:#1C3640;--c-link:#33535E}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--c-before:#C08518;--c-after:#2BA892;--c-grid:#1C3640;--c-link:#33535E}}
+.legend .before{background:var(--c-before)}.legend .after{background:var(--c-after)}
+
+/* ---------- Dumbbell ---------- */
+.db{margin:0}
+.db-axis,.db-row{display:grid;grid-template-columns:minmax(96px,30%) 1fr 56px;gap:var(--s-4);align-items:center}
+.db-axis{color:var(--muted);font-size:var(--fs-12);margin-bottom:var(--s-1)}
+.db-ticks{position:relative;height:16px}
+.db-ticks span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.db-ticks span:first-child{transform:none}.db-ticks span:last-child{transform:translateX(-100%)}
+.db-rows{list-style:none;margin:0;padding:0}
+.db-row{position:relative;padding:0;min-height:52px;border-radius:var(--r-input);outline:0}
+.db-row:hover .db-name b,.db-row:focus-visible .db-name b{color:var(--teal)}
+.db-row:focus-visible{box-shadow:0 0 0 2px var(--ring)}
+.db-name{min-width:0}
+.db-name b{display:block;font-weight:600;font-size:var(--fs-14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+.db-name small{color:var(--muted);font-size:var(--fs-12)}
+.db-track{position:relative;align-self:stretch;min-height:28px;
+  background:linear-gradient(90deg,var(--c-grid) 1px,transparent 1px) 0 0/20% 100% repeat-x;border-right:1px solid var(--c-grid)}
+.db-bar{position:absolute;top:50%;left:var(--lo);width:var(--w);height:2px;margin-top:-1px;background:var(--c-link);border-radius:1px;transform-origin:var(--o,left)}
+.db-dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;box-shadow:0 0 0 2px var(--surface)}
+.db-dot.b{left:var(--b);background:var(--c-before)}
+.db-dot.a{left:var(--a);background:var(--c-after)}
+.db-gain{font:700 var(--fs-14) var(--font-head);text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.db-gain.neg{color:var(--danger)}
+.db-row .db-tip{position:absolute;left:calc(30% + var(--s-4));bottom:calc(100% - 4px);z-index:5;background:var(--text);color:var(--bg);font:500 var(--fs-12)/1.4 var(--font-body);padding:6px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.db-row:hover .db-tip,.db-row:focus-visible .db-tip{opacity:1;transform:none}
+/* Draw-in: the link grows from the before dot and the after dot travels to its place. */
+.db[data-reveal]:not(.is-in) .db-bar{transform:scaleX(0)}
+.db[data-reveal]:not(.is-in) .db-dot.a{left:var(--b);opacity:0}
+.db .db-bar{transition:transform .8s var(--ease);transition-delay:calc(var(--i,0)*70ms + 150ms)}
+.db .db-dot.a{transition:left .8s var(--ease),opacity .2s;transition-delay:calc(var(--i,0)*70ms + 150ms)}
+.db.compact .db-axis,.db.compact .db-row{grid-template-columns:minmax(80px,34%) 1fr 44px;gap:var(--s-3)}
+.db.compact .db-row{min-height:44px}
+
+/* ---------- Line chart ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-bottom:var(--s-4)}
+.chips button{border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;height:32px;padding:0 var(--s-3);font:500 var(--fs-12) var(--font-body);cursor:pointer;transition:border-color .15s,background .15s}
+.chips button:hover{border-color:var(--teal)}
+.chips button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--on-teal)}
+.chips button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.lc{position:relative}
+.lc svg{display:block;width:100%;height:auto;overflow:visible;outline:0}
+.lc svg:focus-visible{box-shadow:0 0 0 2px var(--ring);border-radius:8px}
+.lc .grid line{stroke:var(--c-grid);stroke-width:1}
+.lc .axis text{fill:var(--muted);font:500 12px var(--font-body)}
+.lc .series path{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lc .series.b path{stroke:var(--c-before)}.lc .series.a path{stroke:var(--c-after)}
+.lc .series.b circle{fill:var(--c-before)}.lc .series.a circle{fill:var(--c-after)}
+.lc .series circle{stroke:var(--surface);stroke-width:2}
+.lc .series .wash{stroke:none;opacity:.1}
+.lc .series.a .wash{fill:var(--c-after)}
+.lc .end text{fill:var(--text);font:600 12px var(--font-body)}
+.lc .cross{stroke:var(--border-strong);stroke-width:1}
+.lc-tip{position:absolute;top:0;left:0;z-index:5;min-width:180px;max-width:240px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-2);padding:var(--s-2) var(--s-3);font-size:var(--fs-12);pointer-events:none;transition:opacity .12s}
+.lc-tip[hidden]{display:block;opacity:0}
+.lc-tip b{display:block;font-size:var(--fs-14);margin-bottom:2px}
+.lc-tip .k{display:flex;align-items:center;gap:6px;margin-top:4px}
+.lc-tip .k i{width:8px;height:8px;border-radius:50%}
+.lc-tip .k em{margin-left:auto;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.lc-tip small{display:block;color:var(--muted);margin-top:4px;white-space:normal}
+
+/* ---------- Table view and empty state ---------- */
+.tableview{margin-top:var(--s-4);font-size:var(--fs-14)}
+.tableview summary{cursor:pointer;color:var(--muted);font-weight:500;width:max-content}
+.tableview summary:hover{color:var(--text)}
+.tableview .tw{overflow-x:auto;margin-top:var(--s-3)}
+.tableview table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tableview th,.tableview td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);white-space:nowrap}
+.tableview th{color:var(--muted);font-weight:500;font-size:var(--fs-12)}
+.tableview td.wrap{white-space:normal;min-width:180px}
+.chart-empty{position:relative;overflow:hidden}
+.chart-empty .sample{opacity:.55;filter:saturate(.7);pointer-events:none;user-select:none}
+.chart-empty .sample{-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
+.chart-empty .over{display:grid;place-items:center;margin-top:calc(-1*var(--s-12));position:relative}
+.chart-empty .over div{text-align:center;max-width:46ch}
+.chart-empty .over h3{margin-bottom:var(--s-2)}
+.chart-empty .over p{color:var(--muted)}
+.chart-empty .over .btn{margin-top:var(--s-4)}
+@media (max-width:560px){
+  .db-axis,.db-row,.db.compact .db-axis,.db.compact .db-row{grid-template-columns:1fr 44px;gap:2px var(--s-3)}
+  .db-axis>span:first-child{display:none}
+  .db-row,.db.compact .db-row{grid-template-areas:"name gain" "track gain";min-height:0;padding:var(--s-2) 0}
+  .db-name{grid-area:name;display:flex;gap:var(--s-2);align-items:baseline}
+  .db-track{grid-area:track;min-height:24px}
+  .db-gain{grid-area:gain}
+  .db-row .db-tip{left:0}
+}
+@media (prefers-reduced-motion:reduce){.db .db-bar,.db .db-dot.a{transition:none}.db[data-reveal]:not(.is-in) .db-bar{transform:none}.db[data-reveal]:not(.is-in) .db-dot.a{left:var(--a);opacity:1}}

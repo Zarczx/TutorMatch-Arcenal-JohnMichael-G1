@@ -3,8 +3,9 @@
 IT317 project (Django + PostgreSQL/Supabase), deployed on Render.
 
 ## Live demo
-- **Deployment link:** https://tutormatch.onrender.com *(free hosting sleeps when idle; the first load can take up to a minute)*
+- **Deployment link:** https://tutormatch-jfak.onrender.com *(free hosting sleeps when idle; the first load can take up to a minute)*
 - **Repository:** https://github.com/Zarczx/TutorMatch-Arcenal-JohnMichael-G1
+- **Final SRS:** [docs/TutorMatch-Arcenal-JohnMichael-G1-SRS.pdf](docs/TutorMatch-Arcenal-JohnMichael-G1-SRS.pdf)
 
 ### Test accounts (test passwords only)
 | Role | Username | Password |

@@ -295,3 +295,10 @@ class WengVoiceTests(FeatureBase):
         self.assertNotContains(r, "data-weng-q")
         self.login("maria")
         self.assertContains(self.client.get(reverse("student_dashboard")), 'data-weng-action="full"')
+
+    def test_landing_has_only_the_owl_and_no_full_tour(self):
+        self.login("maria")
+        r = self.client.get(reverse("landing"))
+        self.assertNotContains(r, 'data-weng-action="full"')
+        self.assertNotContains(r, "hcard")
+        self.assertContains(r, 'class="owl"')

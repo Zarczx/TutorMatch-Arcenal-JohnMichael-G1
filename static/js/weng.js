@@ -404,6 +404,8 @@
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
   };
+  /* The same anchor can exist twice (sidebar on wide screens, tab bar on phones): use the one on screen. */
+  const pick = (sel) => $$(sel).find(visible) || null;
   const doneSet = () => { try { return new Set(JSON.parse(local.get(K.done) || '[]')); } catch (e) { return new Set(); } };
   const markDone = (id) => { const s = doneSet(); s.add(id); local.set(K.done, JSON.stringify([...s])); };
 
@@ -445,7 +447,7 @@
     const fits = r.top >= 72 && r.bottom <= innerHeight * (small ? 0.55 : 0.85);
     const nav = el.closest('[data-nav-list], .side');
     if (nav && nav.scrollWidth > nav.clientWidth) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
-    if (!fits && getComputedStyle(el).position !== 'fixed' && !el.closest('.lnav')) {
+    if (!fits && getComputedStyle(el).position !== 'fixed' && !el.closest('.lnav, .tabbar, .mbar')) {
       const y = scrollY + r.top - (small ? innerHeight * 0.18 : Math.max(80, (innerHeight - r.height) / 2.4));
       scrollTo({ top: Math.max(0, y), behavior: reduce ? 'auto' : 'smooth' });
       setTimeout(res, reduce ? 0 : 420);
@@ -470,7 +472,7 @@
   const show = async (i) => {
     idx = i;
     const s = steps[i];
-    target = s.sel ? $(s.sel) : null;
+    target = s.sel ? pick(s.sel) : null;
     const last = i === steps.length - 1;
     const morePages = full && full.i < fullList.length - 1;
     count.textContent = full ? `Page ${full.i + 1} of ${fullList.length}, step ${i + 1} of ${steps.length}` : `Step ${i + 1} of ${steps.length}`;
@@ -504,7 +506,7 @@
   };
 
   const startTour = (id, fullState = null) => {
-    const list = (TOURS[id] || []).filter((s) => !s.sel || visible($(s.sel)));
+    const list = (TOURS[id] || []).filter((s) => !s.sel || pick(s.sel));
     if (!list.length) { toast('There’s nothing to show on this page yet.'); return; }
     closeMenu(false);
     closeHint();

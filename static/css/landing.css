@@ -170,6 +170,8 @@ body.landing{overflow-x:clip}
   .deck-dots{display:none}
 }
 @media (max-width:640px){
+  .hero-cta{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}.hero-cta .btn{width:100%}
+  .role-card .role-go{align-self:stretch;width:100%}
   .lnav-login,.lnav-cta>.btn{display:none}
   .lnav-menu{display:inline-grid}
   .hero .slide-in{padding-top:calc(64px + var(--s-8))}

@@ -54,7 +54,7 @@ class BookingForm(forms.ModelForm):
     def __init__(self, *args, tutor, student, **kwargs):
         super().__init__(*args, **kwargs)
         self.tutor, self.student = tutor, student
-        self.fields["subject"].queryset = tutor.teaches.all()  # only subjects this tutor teaches
+        self.fields["subject"].queryset = tutor.teaches.filter(is_archived=False)  # subjects this tutor teaches now
         self.fields["subject"].empty_label = "Choose a subject"
         if not self.instance.pk:  # new requests must accept the cancellation policy
             self.fields["accept_policy"] = forms.BooleanField(

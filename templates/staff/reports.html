@@ -1,0 +1,27 @@
+{% extends 'staff/base.html' %}
+{% block title %}Reports · TutorMatch{% endblock %}
+{% block staff %}
+<div class="page-head"><div><h1>Reports</h1><p class="sub">Problems reported about sessions and chats.</p></div></div>
+<form method="get" class="panel filter-row" data-reveal>
+  <div class="field"><label for="f-status">Status</label><select id="f-status" name="status">{% for v, l in statuses %}<option value="{{ v }}"{% if status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f-reason">Reason</label><select id="f-reason" name="reason"><option value="">Any reason</option>{% for v, l in reasons %}<option value="{{ v }}"{% if reason == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="f-from">From</label><input id="f-from" type="date" name="from" value="{{ date_from }}"></div>
+  <div class="field"><label for="f-to">To</label><input id="f-to" type="date" name="to" value="{{ date_to }}"></div>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<section class="panel" data-reveal>
+{% if pager.object_list %}<div class="table-wrap"><table class="table">
+  <thead><tr><th>Reason</th><th>Reported user</th><th>Reported by</th><th>Session</th><th>Reply</th><th>Status</th><th>Received</th><th></th></tr></thead>
+  <tbody>{% for r in pager.object_list %}<tr>
+    <td><b>{{ r.get_reason_display }}</b></td>
+    <td><a href="{% url 'staff:user' r.reported_user_id %}">{{ r.reported_user.full_name }}</a></td>
+    <td>{{ r.reporter.full_name }}</td>
+    <td>{% if r.booking %}{{ r.booking.subject.name }}, {{ r.booking.date|date:"M j" }}{% else %}Chat{% endif %}</td>
+    <td>{% if r.is_no_show %}{% if r.response %}{{ r.get_response_display }}{% elif r.response_expired %}<span class="pill st-pending">No reply</span>{% else %}Waiting{% endif %}{% else %}–{% endif %}</td>
+    <td><span class="pill st-{{ r.status }}">{{ r.get_status_display }}</span></td>
+    <td>{{ r.created_at|date:"M j, g:i A" }}</td>
+    <td><a class="btn sm" href="{% url 'staff:report' r.pk %}">Open</a></td></tr>{% endfor %}</tbody></table></div>
+  {% include 'staff/_pager.html' %}
+{% else %}<div class="empty"><h3>No reports</h3><p>Nothing matches these filters.</p></div>{% endif %}
+</section>
+{% endblock %}

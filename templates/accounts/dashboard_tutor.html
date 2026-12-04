@@ -8,6 +8,7 @@
   <img src="{% static 'img/owl.webp' %}" alt="" width="366" height="386">
 </section>
 
+{% if user.tutor_status != 'approved' %}{% include 'partials/tutor_status.html' %}{% endif %}
 <div class="stats" data-tour="tiles">
   <div class="stat accent" data-reveal style="--d:0"><b data-count="{{ stats.pending }}">{{ stats.pending }}</b><span>Requests to review</span></div>
   <div class="stat" data-reveal style="--d:1"><b data-count="{{ stats.upcoming }}">{{ stats.upcoming }}</b><span>Upcoming sessions</span></div>

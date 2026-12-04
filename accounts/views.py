@@ -3,17 +3,21 @@ from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.db.models import F
-from django.shortcuts import redirect, render
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from bookings.reports import sessions_per_subject, student_progress, summary, tutor_performance
 from directory.models import AvailabilitySlot
 from directory.views import with_stats
 
-from .decorators import role_required
+from tutormatch.files import serve_private
+
 from . import verification
-from .forms import ChangeEmailForm, LoginForm, ProfileForm, RegisterForm
-from .models import User, bookable_tutors
+from .decorators import role_required
+from .forms import ChangeEmailForm, LoginForm, ProfileForm, ProofForm, RegisterForm
+from .models import TutorProof, User, bookable_tutors
 
 
 def register(request):
@@ -180,3 +184,60 @@ def verify_confirm(request, token):
     if request.user.is_authenticated and request.user.pk == user.pk:
         return redirect("dashboard")
     return redirect("login")
+
+
+@login_required
+def account_restricted(request):
+    """What a suspended or banned user sees instead of the app."""
+    if not request.user.is_restricted:
+        return redirect("dashboard")
+    return render(request, "accounts/restricted.html")
+
+
+@role_required(User.Role.TUTOR)
+def tutor_verification(request):
+    """Tutors upload proof of grades and send their profile for staff review."""
+    user = request.user
+    form = ProofForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and request.POST.get("action") == "upload":
+        if user.proofs.count() >= 5:
+            messages.error(request, "You can upload up to 5 files. Remove one first.")
+        elif form.is_valid():
+            f = form.cleaned_data["file"]
+            TutorProof.objects.create(tutor=user, file=f, original_name=request.FILES["file"].name[:200])
+            messages.success(request, "File uploaded. Only TutorMatch staff can see it.")
+            return redirect("tutor_verification")
+        else:
+            messages.error(request, "Please fix the highlighted fields.")
+    elif request.method == "POST" and request.POST.get("action") == "submit":
+        if user.tutor_status in (User.TutorStatus.CHANGES, User.TutorStatus.REVOKED, User.TutorStatus.PENDING):
+            if not user.proofs.exists():
+                messages.error(request, "Upload proof of your grades first.")
+            else:
+                user.tutor_status, user.tutor_submitted_at = User.TutorStatus.PENDING, timezone.now()
+                user.save(update_fields=["tutor_status", "tutor_submitted_at"])
+                messages.success(request, "Sent for review. We’ll notify you when staff have looked at it.")
+            return redirect("tutor_verification")
+    return render(request, "accounts/tutor_verification.html", {"form": form, "proofs": user.proofs.all()})
+
+
+@role_required(User.Role.TUTOR)
+@require_POST
+def proof_delete(request, pk):
+    proof = get_object_or_404(TutorProof, pk=pk, tutor=request.user)
+    try:
+        proof.file.delete(save=False)
+    except Exception:
+        pass
+    proof.delete()
+    messages.success(request, "File removed.")
+    return redirect("tutor_verification")
+
+
+@login_required
+def proof_file(request, pk):
+    """A proof file, for the tutor who uploaded it and for staff."""
+    proof = get_object_or_404(TutorProof, pk=pk)
+    if proof.tutor_id != request.user.pk and not request.user.is_staff:
+        raise Http404
+    return serve_private(proof.file)

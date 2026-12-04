@@ -93,6 +93,9 @@ class Command(BaseCommand):
             username=username,
             defaults=dict(email=f"{username}@cit.edu", first_name=first, last_name=last, role=role,
                           email_verified=True, **extra))
+        if role == User.Role.TUTOR and u.tutor_status != User.TutorStatus.APPROVED:  # demo tutors are pre-approved
+            u.tutor_status = User.TutorStatus.APPROVED
+            u.save(update_fields=["tutor_status"])
         if created:
             u.set_password(PASSWORD)
             u.save()

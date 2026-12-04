@@ -1,0 +1,11 @@
+{% if user.role == 'tutor' %}{% with s=user.tutor_status %}
+<section class="panel status-card{% if s == 'approved' %} ok{% elif s == 'rejected' or s == 'revoked' %} bad{% endif %}" data-reveal>
+  <svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>
+  <div>{% if s == 'approved' %}<h3>Approved <span class="verified">Verified tutor</span></h3><p>Students can find and book you. The Verified badge shows on your card and profile.</p>
+  {% elif s == 'pending_review' %}<h3>Your tutor profile is under review</h3><p>Finish your profile and upload proof of your grades. Students can’t find or book you until staff approve it.</p>
+  {% elif s == 'changes_requested' %}<h3>Changes requested</h3><p>{{ user.tutor_status_reason }}</p>
+  {% elif s == 'revoked' %}<h3>Approval revoked</h3><p>{{ user.tutor_status_reason }}</p>
+  {% else %}<h3>Application not approved</h3><p>{{ user.tutor_status_reason }}</p>{% endif %}</div>
+  {% if s != 'approved' and not hide_button %}<a class="btn sm{% if s == 'pending_review' %} secondary{% endif %}" href="{% url 'tutor_verification' %}">{% if s == 'changes_requested' or s == 'revoked' %}Update and resubmit{% else %}Verification{% endif %}</a>{% endif %}
+</section>
+{% endwith %}{% endif %}

@@ -1,0 +1,10 @@
+{% extends 'accounts/auth_base.html' %}
+{% block title %}Account restricted · TutorMatch{% endblock %}
+{% block content %}
+<div class="mail-mark warn-mark" aria-hidden="true"><svg class="i"><use href="#i-shield"/></svg></div>
+<h1>{% if user.is_banned %}Your account is banned{% else %}Your account is suspended{% endif %}</h1>
+<p class="sub">{% if user.is_banned %}You can’t book, chat or tutor on TutorMatch.{% else %}Until <b>{{ user.suspended_until|date:"l, M j, Y, g:i A" }}</b> you can’t book, chat or tutor. Everything comes back automatically after that.{% endif %}</p>
+{% if user.restriction_reason %}<div class="msg warn" role="note"><span><b>Reason from TutorMatch staff:</b> {{ user.restriction_reason }}</span></div>{% endif %}
+<p class="sub">If you think this is a mistake, reply to the email we sent you or contact the CIT-U tutoring office.</p>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn block secondary" type="submit">Log out</button></form>
+{% endblock %}

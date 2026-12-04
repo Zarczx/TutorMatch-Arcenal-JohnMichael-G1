@@ -1,0 +1,26 @@
+{% extends 'staff/base.html' %}
+{% block title %}Users · TutorMatch{% endblock %}
+{% block staff %}
+<div class="page-head"><div><h1>Users</h1><p class="sub">Search by name, username or email.</p></div></div>
+<form method="get" class="panel filter-row" data-reveal>
+  <div class="field grow"><label for="u-q">Search</label><input id="u-q" type="search" name="q" value="{{ q }}" placeholder="Name, username or email"></div>
+  <div class="field"><label for="u-role">Role</label><select id="u-role" name="role"><option value="">Everyone</option><option value="student"{% if role == 'student' %} selected{% endif %}>Students</option><option value="tutor"{% if role == 'tutor' %} selected{% endif %}>Tutors</option><option value="staff"{% if role == 'staff' %} selected{% endif %}>Staff</option></select></div>
+  <label class="check"><input type="checkbox" name="flagged" value="1"{% if params.flagged %} checked{% endif %}> Flagged</label>
+  <label class="check"><input type="checkbox" name="restricted" value="1"{% if params.restricted %} checked{% endif %}> Suspended or banned</label>
+  <label class="check"><input type="checkbox" name="unverified" value="1"{% if params.unverified %} checked{% endif %}> Unverified</label>
+  <button class="btn" type="submit">Search</button>
+</form>
+<section class="panel" data-reveal>
+{% if pager.object_list %}<div class="table-wrap"><table class="table">
+  <thead><tr><th>User</th><th>Role</th><th>Email</th><th class="num">Bookings</th><th class="num">Reports</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for u in pager.object_list %}<tr>
+    <td><div class="who-cell">{% include 'partials/avatar.html' with u=u size='xs' %}<div><b>{{ u.full_name }}</b><small>@{{ u.username }}</small></div></div></td>
+    <td>{{ u.get_role_display }}{% if u.is_staff %} · staff{% endif %}{% if u.role == 'tutor' %}<small class="sub flush" style="display:block">{{ u.get_tutor_status_display }}</small>{% endif %}</td>
+    <td>{{ u.email }}{% if not u.email_verified %} <span class="pill st-pending">Unverified</span>{% endif %}</td>
+    <td class="num">{{ u.n_bookings }}</td><td class="num">{{ u.n_reports }}</td>
+    <td>{% if u.is_banned %}<span class="pill st-cancelled">Banned</span>{% elif u.is_suspended %}<span class="pill st-cancelled">Suspended</span>{% elif u.flagged_at %}<span class="pill st-pending">Flagged</span>{% else %}<span class="pill st-completed">Active</span>{% endif %}</td>
+    <td><a class="btn sm secondary" href="{% url 'staff:user' u.pk %}">Open</a></td></tr>{% endfor %}</tbody></table></div>
+  {% include 'staff/_pager.html' %}
+{% else %}<div class="empty"><h3>No users found</h3><p>Try a different search.</p></div>{% endif %}
+</section>
+{% endblock %}

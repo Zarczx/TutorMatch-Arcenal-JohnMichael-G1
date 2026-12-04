@@ -1,0 +1,44 @@
+{% extends 'staff/base.html' %}
+{% block title %}{{ u.full_name }} · Staff · TutorMatch{% endblock %}
+{% block staff %}
+<a class="crumb" href="{% url 'staff:users' %}"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Users</a>
+<section class="panel profile-hero" data-reveal>
+  {% include 'partials/avatar.html' with u=u %}
+  <div><h1>{{ u.full_name }}{% if u.is_approved_tutor %} <span class="verified"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg>Verified</span>{% endif %}</h1>
+    <p class="sub flush">@{{ u.username }} · {{ u.email }}{% if u.email_verified %} (confirmed){% else %} (not confirmed){% endif %} · {{ u.get_role_display }}{% if u.is_staff %}, staff{% endif %} · joined {{ u.date_joined|date:"M j, Y" }}</p>
+    <p class="mt-2">{% if u.is_banned %}<span class="pill st-cancelled">Banned</span>{% elif u.is_suspended %}<span class="pill st-cancelled">Suspended until {{ u.suspended_until|date:"M j, g:i A" }}</span>{% else %}<span class="pill st-completed">Active</span>{% endif %}
+      {% if u.flagged_at %}<span class="pill st-pending">Flagged {{ u.flagged_at|date:"M j" }}: {{ u.flag_reason }}</span>{% endif %}
+      {% if u.role == 'tutor' %}<a class="pill soft" href="{% url 'staff:tutor' u.pk %}">Tutor: {{ u.get_tutor_status_display }}</a>{% endif %}</p>
+    {% if u.restriction_reason %}<p class="help">Reason shown to the user: “{{ u.restriction_reason }}”</p>{% endif %}</div>
+</section>
+<div class="stats">
+  <div class="stat"><b>{{ booking_total }}</b><span>Bookings</span></div>
+  <div class="stat"><b>{{ strikes.late }}</b><span>Late cancellations ({{ strikes.days }} days)</span></div>
+  <div class="stat"><b>{{ strikes.no_shows }}</b><span>Confirmed no-shows ({{ strikes.days }} days)</span></div>
+  <div class="stat"><b>{{ reports_against|length }}</b><span>Reports about them</span></div>
+</div>
+<div class="grid-2">
+  <div class="stack">
+    <section class="panel" data-reveal><h3>Recent bookings</h3>
+      {% for b in bookings %}<div class="item"><div>{{ b.subject.name }}: {{ b.student.full_name }} with {{ b.tutor.full_name }}<small>{{ b.date|date:"D, M j, Y" }}, {{ b.start_time|time:"g:i A" }}{% if b.is_late_cancellation %} · late cancellation by {{ b.cancelled_by.full_name }}{% endif %}</small></div><span class="pill st-{{ b.status }}">{{ b.get_status_display }}</span></div>
+      {% empty %}<p class="sub flush mt-2">No bookings.</p>{% endfor %}</section>
+    <section class="panel" data-reveal><h3>Reports about {{ u.first_name|default:u.username }}</h3>
+      {% for r in reports_against %}<a class="item" href="{% url 'staff:report' r.pk %}"><div>{{ r.get_reason_display }}<small>by {{ r.reporter.full_name }}, {{ r.created_at|date:"M j" }}</small></div><span class="pill st-{{ r.status }}">{{ r.get_status_display }}</span></a>
+      {% empty %}<p class="sub flush mt-2">None.</p>{% endfor %}
+      <h3 class="mt-6">Reports by {{ u.first_name|default:u.username }}</h3>
+      {% for r in reports_made %}<a class="item" href="{% url 'staff:report' r.pk %}"><div>{{ r.get_reason_display }}<small>about {{ r.reported_user.full_name }}, {{ r.created_at|date:"M j" }}</small></div><span class="pill st-{{ r.status }}">{{ r.get_status_display }}</span></a>
+      {% empty %}<p class="sub flush mt-2">None.</p>{% endfor %}</section>
+  </div>
+  <aside class="stack">
+    {% if u != user %}<section class="panel" data-reveal><h3>Actions</h3>
+      <form method="post" class="mt-3" novalidate>{% csrf_token %}
+        {% include 'partials/field.html' with f=form.action %}
+        {% include 'partials/field.html' with f=form.days %}
+        {% include 'partials/field.html' with f=form.note %}
+        <button class="btn block" type="submit">Apply</button>
+        <p class="help">Suspended and banned users can’t book, chat or tutor; they only see a page with your note. Reinstate lifts both.</p>
+      </form></section>{% endif %}
+    <section class="panel" data-reveal><h3>Audit log</h3><div class="mt-2">{% include 'staff/_audit.html' with items=history %}</div></section>
+  </aside>
+</div>
+{% endblock %}

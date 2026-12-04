@@ -1,0 +1,16 @@
+{% extends 'accounts/app_base.html' %}
+{% block content %}
+{% with sp=request.resolver_match.url_name %}
+<nav class="tabs staff-tabs" aria-label="Staff sections">
+  <a href="{% url 'staff:overview' %}" class="{% if sp == 'overview' %}on{% endif %}">Overview</a>
+  <a href="{% url 'staff:tutors' %}" class="{% if sp == 'tutors' or sp == 'tutor' %}on{% endif %}">Tutor approval</a>
+  <a href="{% url 'staff:reports' %}" class="{% if sp == 'reports' or sp == 'report' %}on{% endif %}">Reports</a>
+  <a href="{% url 'staff:users' %}" class="{% if sp == 'users' or sp == 'user' %}on{% endif %}">Users</a>
+  <a href="{% url 'staff:bookings' %}" class="{% if sp == 'bookings' %}on{% endif %}">Bookings</a>
+  <a href="{% url 'staff:subjects' %}" class="{% if sp == 'subjects' %}on{% endif %}">Subjects</a>
+  <a href="{% url 'staff:settings' %}" class="{% if sp == 'settings' %}on{% endif %}">Settings</a>
+  <a href="{% url 'staff:audit' %}" class="{% if sp == 'audit' %}on{% endif %}">Audit log</a>
+</nav>
+{% endwith %}
+{% block staff %}{% endblock %}
+{% endblock %}

@@ -68,7 +68,7 @@ def tutor_list(request):
         sort = "rating"
         tutors = tutors.order_by(F("avg_rating").desc(nulls_last=True), "-review_count", "first_name")
     return render(request, "directory/tutor_list.html", {
-        "tutors": tutors, "subjects": Subject.objects.all(), "days": AvailabilitySlot.Day.choices,
+        "tutors": tutors, "subjects": Subject.active.all(), "days": AvailabilitySlot.Day.choices,
         "q": q, "subject_id": subject_id, "sort": sort, "sorts": SORTS, "day": day,
         "max_rate": request.GET.get("max_rate", ""), "min_rating": min_rating,
         "filtered": any([q, subject_id, day, max_rate is not None, min_rating]),
@@ -84,7 +84,7 @@ def tutor_detail(request, pk):
     reviews = Review.objects.filter(booking__tutor=tutor).select_related("booking__student", "booking__subject")
     return render(request, "directory/tutor_detail.html", {
         "tutor": tutor, "reviews": reviews[:20], "breakdown": rating_breakdown(tutor),
-        "slots": tutor.slots.all(), "subjects": tutor.teaches.all(),
+        "slots": tutor.slots.all(), "subjects": tutor.teaches.filter(is_archived=False),
         "days": AvailabilitySlot.Day.choices,
     })
 

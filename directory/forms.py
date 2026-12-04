@@ -5,7 +5,7 @@ from .models import AvailabilitySlot, Subject
 
 class TutorSubjectsForm(forms.Form):
     subjects = forms.ModelMultipleChoiceField(
-        queryset=Subject.objects.all(), widget=forms.CheckboxSelectMultiple,
+        queryset=Subject.active.all(), widget=forms.CheckboxSelectMultiple,
         required=False, label="",
     )
 
@@ -15,7 +15,8 @@ class TutorSubjectsForm(forms.Form):
         self.fields["subjects"].initial = list(user.teaches.values_list("pk", flat=True))
 
     def save(self):
-        self.user.teaches.set(self.cleaned_data["subjects"])
+        archived = list(self.user.teaches.filter(is_archived=True))  # keep links to archived subjects as they were
+        self.user.teaches.set(list(self.cleaned_data["subjects"]) + archived)
 
 
 class AvailabilitySlotForm(forms.ModelForm):

@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -15,9 +16,14 @@ def unrestricted(qs, prefix=""):
 
 
 def bookable_tutors():
-    """Tutors who may appear in Find tutors and receive bookings: verified, approved and not restricted."""
-    return unrestricted(User.objects.filter(role=User.Role.TUTOR, is_active=True, email_verified=True,
-                                            tutor_status=User.TutorStatus.APPROVED))
+    """Tutors who may appear in Find tutors and receive bookings: verified, approved and not restricted.
+
+    The email check follows REQUIRE_EMAIL_VERIFICATION, so turning verification off doesn't hide new tutors.
+    """
+    qs = User.objects.filter(role=User.Role.TUTOR, is_active=True, tutor_status=User.TutorStatus.APPROVED)
+    if settings.REQUIRE_EMAIL_VERIFICATION:
+        qs = qs.filter(email_verified=True)
+    return unrestricted(qs)
 
 
 class User(AbstractUser):

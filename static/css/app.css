@@ -146,7 +146,7 @@ input[type=checkbox],input[type=radio]{width:auto;height:auto}
 .toast .mark{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--teal-soft);color:var(--teal)}
 .toast.err .mark{background:var(--danger-soft);color:var(--danger)}
 .toast .mark .i{width:14px;height:14px;stroke-width:2.6}
-.toast span{flex:1;padding-top:2px}
+.toast span:not(.mark){flex:1;padding-top:2px}
 .toast button{border:0;background:none;color:var(--muted);cursor:pointer;width:28px;height:28px;border-radius:var(--r-input);display:grid;place-items:center;margin:-2px -2px 0 0}
 .toast button:hover{background:var(--surface-2);color:var(--text)}
 .toast.out{animation:toast-out .25s var(--ease) forwards}

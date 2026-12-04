@@ -16,7 +16,7 @@
 <nav class="tabs" aria-label="Filter by status" data-tour="booking-tabs"><a href="{% url 'booking_list' %}" class="{% if not status %}on{% endif %}">All <small>{{ total }}</small></a>
   {% for value, label, n in statuses %}<a href="?status={{ value }}" class="{% if status == value %}on{% endif %}">{{ label }} <small>{{ n }}</small></a>{% endfor %}</nav>
 {% for b in bookings %}
-<article class="panel booking" data-reveal style="--d:{{ forloop.counter0|add:0 }}">
+<article class="panel booking"{% if forloop.first %} data-tour="booking"{% endif %} data-reveal style="--d:{{ forloop.counter0|add:0 }}">
   <div class="datebox"><small>{{ b.date|date:"M" }}</small><b>{{ b.date|date:"j" }}</b></div>
   <div class="info">
     <h3>{{ b.subject.name }}</h3>
@@ -30,8 +30,8 @@
     </div>{% endif %}
   </div>
   <div class="b-side">
-    <span class="pill st-{{ b.status }}">{{ b.get_status_display }}</span>
-    <div class="b-actions">
+    <span class="pill st-{{ b.status }}"{% if forloop.first %} data-tour="status"{% endif %}>{{ b.get_status_display }}</span>
+    <div class="b-actions"{% if forloop.first %} data-tour="actions"{% endif %}>
     {% if user.role == 'tutor' %}
       {% if b.status == 'pending' %}
         <form method="post" action="{% url 'booking_respond' b.pk %}">{% csrf_token %}<input type="hidden" name="action" value="confirm"><button class="btn sm" type="submit">Confirm</button></form>

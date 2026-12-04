@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head"><div><h1>Notifications</h1><p class="sub">Booking updates and reminders. A copy of each one is sent to {{ user.email }}.</p></div>
   {% if unread_count %}<form method="post" action="{% url 'notifications_read_all' %}">{% csrf_token %}<button class="btn sm secondary" type="submit">Mark all as read</button></form>{% endif %}</div>
-<section class="panel" data-reveal>
+<section class="panel" data-reveal data-tour="notes">
   {% for n in notes %}<a class="note{% if not n.is_read %} unread{% endif %}" href="{% url 'notification_open' n.pk %}">
     <span class="dot"><svg class="i" aria-hidden="true"><use href="#i-bell"/></svg></span>
     <span><b>{{ n.title }}</b><p>{{ n.body }}</p><small>{{ n.created_at|timesince }} ago</small></span></a>
